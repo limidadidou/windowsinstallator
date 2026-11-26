@@ -1,0 +1,2248 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Instalação do Windows - Simulador WinPE</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap');
+
+        :root {
+            --win-purple-dark: #220638;
+            --win-purple-mid: #431163;
+            --win-purple-light: #5c1985;
+            --win-accent: #0067c0;
+            --win-accent-hover: #005a9e;
+            --win-border: #adadad;
+            --win-bg: #ffffff;
+            --win-panel: #f0f0f0;
+        }
+
+        * {
+            box-sizing: border-box;
+            user-select: none;
+        }
+
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            font-family: 'Segoe UI', 'Inter', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #000;
+        }
+
+        /* Fundo Roxo Clássico do Windows Setup */
+        .windows-setup-bg {
+            background: radial-gradient(circle at 25% 25%, #681c96 0%, #441066 45%, #230638 100%);
+            position: relative;
+        }
+
+        /* Janela Clássica do Windows 10/11 Setup */
+        .win-window {
+            background: #ffffff;
+            border: 1px solid #180426;
+            box-shadow: 0 18px 45px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(255, 255, 255, 0.15);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .win-titlebar {
+            height: 30px;
+            background: #ffffff;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding-left: 10px;
+            border-bottom: 1px solid #e5e5e5;
+            font-size: 12px;
+            color: #1a1a1a;
+        }
+
+        .win-btn-ctrl {
+            width: 44px;
+            height: 29px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 11px;
+            transition: background-color 0.1s;
+        }
+
+        .win-btn-ctrl.disabled {
+            color: #c2c2c2;
+            cursor: default;
+        }
+
+        .win-btn-ctrl.close:hover {
+            background-color: #e81123;
+            color: #ffffff;
+        }
+
+        /* Botões Clássicos Windows */
+        .win-btn {
+            background-color: #e1e1e1;
+            border: 1px solid #adadad;
+            color: #000000;
+            padding: 4px 18px;
+            font-size: 13px;
+            min-width: 88px;
+            height: 28px;
+            cursor: pointer;
+            transition: all 0.1s;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+        }
+
+        .win-btn:hover:not(:disabled) {
+            background-color: #e5f1fb;
+            border-color: #0078d7;
+        }
+
+        .win-btn:active:not(:disabled) {
+            background-color: #cce4f7;
+            border-color: #005499;
+        }
+
+        .win-btn:disabled {
+            background-color: #cccccc;
+            border-color: #bfbfbf;
+            color: #838383;
+            cursor: not-allowed;
+        }
+
+        .win-btn-primary {
+            border: 2px solid #0078d7;
+            background-color: #e1e1e1;
+        }
+
+        /* Botão Gigante "Instalar agora" */
+        .install-now-btn {
+            background: linear-gradient(180deg, #2b6cb0 0%, #1e4e8c 100%);
+            border: 1px solid #63b3ed;
+            color: white;
+            font-size: 20px;
+            font-weight: 400;
+            padding: 12px 36px;
+            border-radius: 3px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 12px;
+            transition: all 0.15s ease;
+        }
+
+        .install-now-btn:hover {
+            background: linear-gradient(180deg, #3182ce 0%, #2b6cb0 100%);
+            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45);
+            transform: translateY(-1px);
+        }
+
+        .install-now-btn:active {
+            transform: translateY(1px);
+        }
+
+        /* Select e Inputs Clássicos */
+        .win-select, .win-input {
+            border: 1px solid #7a7a7a;
+            background: #ffffff;
+            padding: 4px 8px;
+            font-size: 13px;
+            color: #000000;
+            outline: none;
+            user-select: text;
+        }
+
+        .win-select:focus, .win-input:focus {
+            border-color: #0078d7;
+        }
+
+        /* CMD Clássico */
+        .cmd-window {
+            font-family: 'Consolas', 'JetBrains Mono', 'Courier New', monospace;
+            background-color: #0c0c0c;
+            color: #cccccc;
+            border: 1px solid #333333;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.85);
+        }
+
+        .cmd-output {
+            user-select: text;
+            white-space: pre-wrap;
+            word-break: break-word;
+            line-height: 1.35;
+            font-size: 13.5px;
+        }
+
+        .cmd-input-line {
+            user-select: text;
+            font-family: inherit;
+            font-size: 13.5px;
+        }
+
+        /* Animação de Boot Dots do Windows */
+        .win-spinner {
+            position: relative;
+            width: 44px;
+            height: 44px;
+        }
+
+        .win-spinner span {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            animation: winSpin 3.6s infinite cubic-bezier(0.2, 0.6, 0.8, 0.4);
+        }
+
+        .win-spinner span::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 50%;
+            width: 5px;
+            height: 5px;
+            margin-left: -2.5px;
+            background-color: #ffffff;
+            border-radius: 50%;
+        }
+
+        .win-spinner span:nth-child(1) { animation-delay: 0s; }
+        .win-spinner span:nth-child(2) { animation-delay: 0.16s; }
+        .win-spinner span:nth-child(3) { animation-delay: 0.32s; }
+        .win-spinner span:nth-child(4) { animation-delay: 0.48s; }
+        .win-spinner span:nth-child(5) { animation-delay: 0.64s; }
+
+        @keyframes winSpin {
+            0% { transform: rotate(0deg); opacity: 1; }
+            75% { transform: rotate(360deg); opacity: 1; }
+            85% { transform: rotate(360deg); opacity: 0; }
+            100% { transform: rotate(360deg); opacity: 0; }
+        }
+
+        /* Scrollbars Clássicas */
+        ::-webkit-scrollbar {
+            width: 14px;
+            height: 14px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f0f0f0;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cdcdcd;
+            border: 2px solid #f0f0f0;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #a6a6a6;
+        }
+
+        .cmd-scroll::-webkit-scrollbar-track {
+            background: #1a1a1a;
+        }
+        .cmd-scroll::-webkit-scrollbar-thumb {
+            background: #4d4d4d;
+            border: 2px solid #1a1a1a;
+        }
+    </style>
+</head>
+<body class="w-screen h-screen overflow-hidden select-none">
+
+    <!-- BARRA DE FERRAMENTAS FLUTUANTE DE AJUDA / VM CONTROLS (Discreta no canto superior direito) -->
+    <div id="vm-toolbar" class="fixed top-2 right-2 z-50 flex flex-wrap items-center gap-1.5 bg-black/75 backdrop-blur-md text-white px-2.5 py-1.5 rounded-lg border border-white/15 text-xs shadow-xl">
+        <span class="text-purple-300 font-semibold hidden sm:inline mr-1">VM WinPE:</span>
+        <button onclick="openCmd()" title="Atalho: Shift + F10" class="px-2.5 py-1 bg-zinc-800 hover:bg-zinc-700 border border-zinc-600 rounded flex items-center gap-1.5 font-mono text-green-400 transition cursor-pointer">
+            <span>&gt;_</span> Shift+F10 (CMD)
+        </button>
+        <button onclick="toggleModal('easter-eggs-modal')" class="px-2.5 py-1 bg-purple-700 hover:bg-purple-600 border border-purple-400/40 rounded font-medium flex items-center gap-1 transition cursor-pointer">
+            <span>🥚</span> Easter Eggs & Comandos
+        </button>
+        <button onclick="toggleWin11Mode()" id="btn-win-ver" class="px-2.5 py-1 bg-blue-900/80 hover:bg-blue-800 border border-blue-500/40 rounded font-medium transition cursor-pointer" title="Alternar ISO entre Windows 11 (TPM Check) e Windows 10">
+            ISO: Win 11 23H2
+        </button>
+        <button onclick="rebootVM()" class="px-2 py-1 bg-red-900/70 hover:bg-red-800 border border-red-500/40 rounded transition cursor-pointer" title="Reiniciar Máquina Virtual">
+            ↻ Reiniciar
+        </button>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- ECRÃ 0: BOOT SPLASH / BIOS / REBOOT                       -->
+    <!-- ========================================================= -->
+    <div id="screen-boot" class="w-full h-full bg-black flex flex-col items-center justify-center text-white z-40 relative">
+        <div id="boot-bios-text" class="hidden font-mono text-xs sm:text-sm text-gray-300 w-full max-w-2xl p-6 space-y-2">
+            <p>SeaBIOS (version rel-1.16.2-0-gea1b7a073390-prebuilt.qemu.org)</p>
+            <p>Machine UUID: 4c4c4544-0057-3130-8053-b5c04f583233</p>
+            <p>Booting from DVD/CD-ROM...</p>
+            <p id="press-any-key" class="text-white font-bold pt-4 animate-pulse">Prima qualquer tecla para arrancar a partir do CD ou DVD.....</p>
+        </div>
+
+        <div id="boot-logo-container" class="flex flex-col items-center justify-center space-y-14">
+            <!-- Logótipo Windows 10/11 -->
+            <svg id="boot-win-logo" class="w-24 h-24 text-[#00a4ef]" viewBox="0 0 88 88" fill="currentColor">
+                <path d="M0 12.402l35.687-4.86.016 34.423-35.67.203zm35.67 33.529l.028 34.453L.028 75.48.026 45.7zm4.326-39.025L87.314 0v41.527l-47.318.376zm47.329 39.349l-.011 41.34-47.318-6.678-.066-34.739z"/>
+            </svg>
+            <div class="win-spinner">
+                <span></span><span></span><span></span><span></span><span></span>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- ECRÃ PRINCIPAL: AMBIENTE ROXO DO WINDOWS SETUP            -->
+    <!-- ========================================================= -->
+    <div id="screen-setup" class="hidden w-full h-full windows-setup-bg flex flex-col items-center justify-center p-2 sm:p-6 relative">
+
+        <!-- ECRÃ 2 ESPECIAL: INSTALAR AGORA (Sem janela branca completa, só logo e botão no fundo roxo!) -->
+        <div id="step-install-now" class="hidden w-full h-full flex flex-col items-center justify-between py-12 px-6 max-w-4xl">
+            <div class="mt-8 flex items-center gap-3 text-white">
+                <svg class="w-11 h-11 text-white" viewBox="0 0 88 88" fill="currentColor">
+                    <path d="M0 12.402l35.687-4.86.016 34.423-35.67.203zm35.67 33.529l.028 34.453L.028 75.48.026 45.7zm4.326-39.025L87.314 0v41.527l-47.318.376zm47.329 39.349l-.011 41.34-47.318-6.678-.066-34.739z"/>
+                </svg>
+                <span id="hero-os-title" class="text-4xl sm:text-5xl font-light tracking-tight">Windows 11</span>
+            </div>
+
+            <div class="my-auto">
+                <button onclick="goToStep('step-key')" class="install-now-btn">
+                    <svg class="w-6 h-6 text-amber-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+                    </svg>
+                    <span>Instalar agora</span>
+                </button>
+            </div>
+
+            <div class="w-full flex justify-start pl-2 sm:pl-8">
+                <button onclick="openWinRE()" class="text-white/90 hover:text-white underline text-sm sm:text-base cursor-pointer flex items-center gap-1.5">
+                    <span>Reparar o computador</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- JANELA BRANCA PADRÃO DA INSTALAÇÃO DO WINDOWS -->
+        <div id="setup-main-window" class="win-window w-full max-w-[660px] h-[490px] sm:h-[510px] rounded-[2px] relative z-10">
+            <!-- Barra de Título -->
+            <div class="win-titlebar">
+                <div class="flex items-center gap-2">
+                    <svg class="w-3.5 h-3.5 text-[#0078d7]" viewBox="0 0 88 88" fill="currentColor">
+                        <path d="M0 12.402l35.687-4.86.016 34.423-35.67.203zm35.67 33.529l.028 34.453L.028 75.48.026 45.7zm4.326-39.025L87.314 0v41.527l-47.318.376zm47.329 39.349l-.011 41.34-47.318-6.678-.066-34.739z"/>
+                    </svg>
+                    <span>Instalação do Windows</span>
+                </div>
+                <div class="flex items-center">
+                    <span class="win-btn-ctrl disabled">—</span>
+                    <span class="win-btn-ctrl disabled">☐</span>
+                    <button onclick="confirmExitSetup()" class="win-btn-ctrl close cursor-pointer" title="Fechar">✕</button>
+                </div>
+            </div>
+
+            <!-- Conteúdo Dinâmico dos Passos -->
+            <div class="flex-1 flex flex-col justify-between p-6 sm:p-8 overflow-y-auto bg-white text-[#1a1a1a]">
+
+                <!-- PASSO 1: IDIOMA E TECLADO -->
+                <div id="step-lang" class="flex-1 flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-center gap-2.5 mb-8">
+                            <svg class="w-7 h-7 text-[#0078d7]" viewBox="0 0 88 88" fill="currentColor">
+                                <path d="M0 12.402l35.687-4.86.016 34.423-35.67.203zm35.67 33.529l.028 34.453L.028 75.48.026 45.7zm4.326-39.025L87.314 0v41.527l-47.318.376zm47.329 39.349l-.011 41.34-47.318-6.678-.066-34.739z"/>
+                            </svg>
+                            <span id="step1-os-label" class="text-2xl font-light text-[#0078d7]">Windows 11</span>
+                        </div>
+
+                        <div class="space-y-4 max-w-lg mx-auto mt-4">
+                            <div class="grid grid-cols-1 sm:grid-cols-12 items-center gap-2">
+                                <label class="sm:col-span-5 text-xs sm:text-[13px] text-right pr-2">Idioma a instalar:</label>
+                                <select id="sel-lang" class="sm:col-span-7 win-select">
+                                    <option value="pt-PT">Português (Portugal)</option>
+                                    <option value="pt-BR">Português (Brasil)</option>
+                                    <option value="en-US">English (United States)</option>
+                                </select>
+                            </div>
+                            <div class="grid grid-cols-1 sm:grid-cols-12 items-center gap-2">
+                                <label class="sm:col-span-5 text-xs sm:text-[13px] text-right pr-2">Formato de hora e moeda:</label>
+                                <select id="sel-region" class="sm:col-span-7 win-select">
+                                    <option value="pt-PT">Português (Portugal)</option>
+                                    <option value="pt-BR">Português (Brasil)</option>
+                                    <option value="ao">Português (Angola)</option>
+                                    <option value="mz">Português (Moçambique)</option>
+                                </select>
+                            </div>
+                            <div class="grid grid-cols-1 sm:grid-cols-12 items-center gap-2">
+                                <label class="sm:col-span-5 text-xs sm:text-[13px] text-right pr-2">Teclado ou método de introdução:</label>
+                                <select id="sel-kbd" class="sm:col-span-7 win-select">
+                                    <option value="PT">Português</option>
+                                    <option value="ABNT2">Português (Brasil ABNT2)</option>
+                                    <option value="US">Estados Unidos (Internacional)</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-col gap-3">
+                        <p class="text-xs text-gray-600">Introduza o idioma e outras preferências e, em seguida, clique em "Seguinte" para continuar.</p>
+                        <div class="flex justify-end border-t border-gray-200 pt-3">
+                            <button onclick="goToStep('step-install-now')" class="win-btn win-btn-primary">Seguinte</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- PASSO 3: ATIVAR O WINDOWS (CHAVE DO PRODUTO) -->
+                <div id="step-key" class="hidden flex-1 flex flex-col justify-between">
+                    <div>
+                        <h2 class="text-xl text-[#005a9e] font-normal mb-3">Ativar o Windows</h2>
+                        <p class="text-xs sm:text-[13px] text-gray-700 leading-relaxed mb-4">
+                            Se estiver a reinstalar o Windows, selecione <strong>Não tenho uma chave do produto</strong>. A sua cópia do Windows será ativada automaticamente mais tarde.
+                        </p>
+                        <p class="text-xs sm:text-[13px] text-gray-700 leading-relaxed mb-4">
+                            Caso contrário, introduza a chave do produto agora. Esta chave encontra-se numa etiqueta na caixa em que recebeu o DVD do Windows ou numa mensagem que mostra que comprou o Windows.
+                        </p>
+
+                        <div class="mt-4">
+                            <input type="text" id="product-key-input" maxlength="29" placeholder="XXXXX-XXXXX-XXXXX-XXXXX-XXXXX"
+                                oninput="formatProductKey(this)"
+                                class="win-input w-full max-w-sm font-mono uppercase tracking-wider text-sm py-1.5">
+                            <p id="key-feedback" class="text-xs mt-1.5 text-gray-500">
+                                Dica: Experimente <span class="font-mono text-purple-700 select-all">W269N-WFGWX-YVC9B-4J6C9-T83GX</span> (Pro) ou <span class="font-mono text-purple-700 select-all">NPPR9-FWDCX-D2C8J-H872K-2YT43</span> (Enterprise).
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="flex justify-between items-center border-t border-gray-200 pt-3">
+                        <button onclick="showMessageBox('Declaração de Privacidade', 'A Microsoft recolhe dados de diagnóstico básicos durante a instalação para garantir a compatibilidade do hardware e a ativação digital associada ao ID do dispositivo.')" class="text-xs text-[#0066cc] hover:underline cursor-pointer">Declaração de privacidade</button>
+                        <div class="flex items-center gap-3">
+                            <button onclick="skipProductKey()" class="text-xs text-[#0066cc] hover:underline cursor-pointer mr-2">Não tenho uma chave do produto</button>
+                            <button id="btn-key-next" onclick="validateProductKey()" disabled class="win-btn">Seguinte</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- PASSO 4: SELECIONAR SISTEMA OPERATIVO -->
+                <div id="step-edition" class="hidden flex-1 flex flex-col justify-between">
+                    <div>
+                        <h2 class="text-xl text-[#005a9e] font-normal mb-3">Selecione o sistema operativo que pretende instalar</h2>
+                        <div class="border border-gray-400 mt-3 overflow-hidden">
+                            <table class="w-full text-left border-collapse text-xs">
+                                <thead class="bg-[#f0f0f0] border-b border-gray-300 text-gray-700">
+                                    <tr>
+                                        <th class="py-1.5 px-2.5 font-normal border-r border-gray-300">Sistema operativo</th>
+                                        <th class="py-1.5 px-2.5 font-normal border-r border-gray-300">Arquitetura</th>
+                                        <th class="py-1.5 px-2.5 font-normal">Data de modificação</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="editions-tbody" class="divide-y divide-gray-200">
+                                    <!-- Preenchido via JS -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div class="flex justify-end items-center gap-2 border-t border-gray-200 pt-3">
+                        <button onclick="goToStep('step-key')" class="win-btn">Anterior</button>
+                        <button onclick="confirmEdition()" class="win-btn win-btn-primary">Seguinte</button>
+                    </div>
+                </div>
+
+                <!-- PASSO 5: TERMOS DE LICENÇA -->
+                <div id="step-license" class="hidden flex-1 flex flex-col justify-between">
+                    <div class="flex-1 flex flex-col min-h-0">
+                        <h2 class="text-xl text-[#005a9e] font-normal mb-2">Avisos aplicáveis e termos de licença</h2>
+                        <div class="flex-1 border border-gray-400 p-3 overflow-y-auto text-[11px] text-gray-800 leading-relaxed bg-[#fafafa] select-text">
+                            <p class="font-bold mb-2">TERMOS DE LICENÇA PARA SOFTWARE MICROSOFT</p>
+                            <p class="font-bold mb-2" id="license-os-title">WINDOWS 11 PRO</p>
+                            <p class="mb-2">SE VIVER OU SE A SUA SEDE PRINCIPAL FOR NOS ESTADOS UNIDOS, LEIA A CLÁUSULA DE ARBITRAGEM VINCULATIVA E A RENÚNCIA A AÇÕES COLETIVAS NA SECÇÃO 11. AFETA A FORMA COMO OS LITÍGIOS SÃO RESOLVIDOS.</p>
+                            <p class="mb-2"><strong>1. Descrição Geral.</strong> Estes termos de licença constituem um contrato entre o utilizador e a Microsoft Corporation (ou uma das respetivas afiliadas). Aplicam-se ao software supra indicado e a quaisquer serviços Microsoft ou atualizações de software (exceto na medida em que tais serviços ou atualizações sejam acompanhados de termos novos ou adicionais).</p>
+                            <p class="mb-2"><strong>2. Direitos de Instalação e Utilização.</strong><br>
+                            a. Licença. O software é licenciado e não vendido. Ao abrigo deste contrato, concedemos-lhe o direito de instalar e executar uma instância do software no seu dispositivo (o dispositivo licenciado), para utilização por uma pessoa de cada vez.<br>
+                            b. Easter Egg WinPE: Sabia que premir Shift + F10 nesta janela abre uma linha de comandos com privilégios NT AUTHORITY\SYSTEM antes mesmo de o Windows estar instalado?</p>
+                            <p class="mb-2"><strong>3. Privacidade.</strong> A sua privacidade é importante para nós. Algumas funcionalidades do software enviam ou recebem informações ao utilizar essas funcionalidades.</p>
+                        </div>
+
+                        <label class="flex items-center gap-2 mt-3 text-xs cursor-pointer">
+                            <input type="checkbox" id="chk-accept-license" onchange="document.getElementById('btn-license-next').disabled = !this.checked" class="w-3.5 h-3.5">
+                            <span>Aceito os termos de licença</span>
+                        </label>
+                    </div>
+
+                    <div class="flex justify-end items-center gap-2 border-t border-gray-200 pt-3 mt-3">
+                        <button onclick="goToStep('step-edition')" class="win-btn">Anterior</button>
+                        <button id="btn-license-next" onclick="checkHardwareRequirements()" disabled class="win-btn win-btn-primary">Seguinte</button>
+                    </div>
+                </div>
+
+                <!-- PASSO 5B: BLOQUEIO DE HARDWARE DO WINDOWS 11 (EASTER EGG REAL!) -->
+                <div id="step-tpm-error" class="hidden flex-1 flex flex-col justify-between">
+                    <div>
+                        <h2 class="text-xl text-[#005a9e] font-normal mb-4">Este PC não pode executar o Windows 11</h2>
+                        <p class="text-xs sm:text-[13px] text-gray-800 leading-relaxed mb-4">
+                            Este PC não cumpre os requisitos mínimos de sistema para instalar esta versão do Windows. Para obter mais informações, visite <span class="text-[#0066cc] underline">https://aka.ms/WindowsSysReq</span>.
+                        </p>
+                        <div class="bg-amber-50 border border-amber-300 p-3 text-xs text-amber-900 space-y-1.5">
+                            <p class="font-semibold">Diagnóstico do Assistente de Instalação:</p>
+                            <ul class="list-disc pl-5 space-y-1">
+                                <li id="tpm-status-line">✗ TPM 2.0: Não detetado ou desativado (BypassTPMCheck = 0)</li>
+                                <li id="sb-status-line">✗ Arranque Seguro (Secure Boot): Não suportado (BypassSecureBootCheck = 0)</li>
+                            </ul>
+                            <p class="pt-2 text-[11px] text-gray-700">
+                                <strong>Dica Real:</strong> Prima <kbd class="px-1 py-0.5 bg-gray-200 border border-gray-400 rounded font-mono">Shift + F10</kbd>, escreva <code class="font-mono font-bold">regedit</code>, crie a chave <code class="font-mono">HKEY_LOCAL_MACHINE\SYSTEM\Setup\LabConfig</code> e adicione os valores DWORD <code class="font-mono">BypassTPMCheck = 1</code> e <code class="font-mono">BypassSecureBootCheck = 1</code>!
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="flex justify-between items-center border-t border-gray-200 pt-3">
+                        <button onclick="checkHardwareRequirements(true)" class="win-btn">Verificar novamente</button>
+                        <button onclick="goToStep('step-license')" class="win-btn">Anterior</button>
+                    </div>
+                </div>
+
+                <!-- PASSO 6: TIPO DE INSTALAÇÃO -->
+                <div id="step-type" class="hidden flex-1 flex flex-col justify-between">
+                    <div>
+                        <h2 class="text-xl text-[#005a9e] font-normal mb-4">Que tipo de instalação pretende?</h2>
+
+                        <div class="space-y-3 mt-2">
+                            <!-- Opção 1: Atualização -->
+                            <button onclick="triggerUpgradeError()" class="w-full text-left p-4 border border-gray-300 hover:border-[#0078d7] hover:bg-[#e5f1fb] transition cursor-pointer group">
+                                <div class="text-sm font-semibold text-[#005a9e] group-hover:underline mb-1">
+                                    Atualização: Instalar o Windows e manter ficheiros, definições e aplicações
+                                </div>
+                                <div class="text-xs text-gray-700 leading-relaxed">
+                                    Os ficheiros, definições e aplicações são movidos para o Windows com esta opção. Esta opção só está disponível quando uma versão suportada do Windows já está em execução no computador.
+                                </div>
+                            </button>
+
+                            <!-- Opção 2: Personalizada -->
+                            <button onclick="goToStep('step-disks')" class="w-full text-left p-4 border border-gray-300 hover:border-[#0078d7] hover:bg-[#e5f1fb] transition cursor-pointer group">
+                                <div class="text-sm font-semibold text-[#005a9e] group-hover:underline mb-1">
+                                    Personalizada: Instalar apenas o Windows (avançado)
+                                </div>
+                                <div class="text-xs text-gray-700 leading-relaxed">
+                                    Os ficheiros, definições e aplicações não são movidos para o Windows com esta opção. Se pretender efetuar alterações às partições e unidades, inicie o computador utilizando o disco de instalação. Recomendamos que efetue uma cópia de segurança dos seus ficheiros antes de continuar.
+                                </div>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="flex justify-end border-t border-gray-200 pt-3">
+                        <button onclick="goToStep('step-license')" class="win-btn">Anterior</button>
+                    </div>
+                </div>
+
+                <!-- PASSO 7: ONDE PRETENDE INSTALAR O WINDOWS? (GESTOR DE PARTIÇÕES) -->
+                <div id="step-disks" class="hidden flex-1 flex flex-col justify-between min-h-0">
+                    <div class="flex-1 flex flex-col min-h-0">
+                        <h2 class="text-xl text-[#005a9e] font-normal mb-2">Onde pretende instalar o Windows?</h2>
+
+                        <!-- Tabela de Discos e Partições -->
+                        <div class="flex-1 border border-gray-400 overflow-y-auto bg-white">
+                            <table class="w-full text-left border-collapse text-xs">
+                                <thead class="bg-[#f0f0f0] border-b border-gray-300 text-gray-700 sticky top-0">
+                                    <tr>
+                                        <th class="py-1.5 px-2 font-normal border-r border-gray-300">Nome</th>
+                                        <th class="py-1.5 px-2 font-normal border-r border-gray-300">Tamanho total</th>
+                                        <th class="py-1.5 px-2 font-normal border-r border-gray-300">Espaço livre</th>
+                                        <th class="py-1.5 px-2 font-normal">Tipo</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="partitions-tbody" class="divide-y divide-gray-200">
+                                    <!-- Renderizado dinamicamente a partir do estado do Diskpart -->
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <!-- Ações de Disco (Atualizar, Eliminar, Formatar, Novo, Carregar controlador) -->
+                        <div class="flex flex-wrap items-center gap-x-4 gap-y-2 mt-2.5 text-xs">
+                            <button onclick="refreshDiskTable()" class="flex items-center gap-1 text-[#005a9e] hover:underline cursor-pointer">
+                                <span>↻</span> Atualizar
+                            </button>
+                            <button id="btn-disk-delete" onclick="deleteSelectedPartition()" disabled class="flex items-center gap-1 text-[#005a9e] hover:underline disabled:text-gray-400 disabled:no-underline cursor-pointer disabled:cursor-not-allowed">
+                                <span class="text-red-600 font-bold">✕</span> Eliminar
+                            </button>
+                            <button id="btn-disk-format" onclick="formatSelectedPartition()" disabled class="flex items-center gap-1 text-[#005a9e] hover:underline disabled:text-gray-400 disabled:no-underline cursor-pointer disabled:cursor-not-allowed">
+                                <span>▤</span> Formatar
+                            </button>
+                            <button id="btn-disk-new" onclick="toggleNewPartitionBox()" disabled class="flex items-center gap-1 text-[#005a9e] hover:underline disabled:text-gray-400 disabled:no-underline cursor-pointer disabled:cursor-not-allowed">
+                                <span class="text-amber-500 font-bold">✱</span> Novo
+                            </button>
+                            <button onclick="loadDriverDialog()" class="flex items-center gap-1 text-[#005a9e] hover:underline cursor-pointer ml-auto">
+                                <span>🖴</span> Carregar controlador
+                            </button>
+                        </div>
+
+                        <!-- Caixa Inline para Criar Nova Partição -->
+                        <div id="new-partition-box" class="hidden mt-2 p-2 bg-[#f5f5f5] border border-gray-300 flex items-center gap-2 text-xs">
+                            <span>Tamanho:</span>
+                            <input type="number" id="new-part-size" class="win-input w-28 py-0.5 text-right" min="100">
+                            <span>MB</span>
+                            <button onclick="createPartitionFromGUI()" class="win-btn !h-6 !min-w-0 !px-3">Aplicar</button>
+                            <button onclick="toggleNewPartitionBox(false)" class="win-btn !h-6 !min-w-0 !px-3">Cancelar</button>
+                        </div>
+
+                        <!-- Aviso de Partição Inválida -->
+                        <div id="disk-warning" class="hidden mt-2 text-xs text-amber-800 flex items-center gap-1.5">
+                            <span class="text-amber-600 font-bold text-sm">⚠</span>
+                            <span id="disk-warning-text">Não é possível instalar o Windows nesta partição.</span>
+                        </div>
+                    </div>
+
+                    <div class="flex justify-end items-center gap-2 border-t border-gray-200 pt-3 mt-2">
+                        <button onclick="goToStep('step-type')" class="win-btn">Anterior</button>
+                        <button id="btn-disks-next" onclick="startInstallationProgress()" disabled class="win-btn win-btn-primary">Seguinte</button>
+                    </div>
+                </div>
+
+                <!-- PASSO 8: A INSTALAR O WINDOWS (PROGRESSO) -->
+                <div id="step-installing" class="hidden flex-1 flex flex-col justify-between">
+                    <div>
+                        <h2 class="text-xl text-[#005a9e] font-normal mb-1">A instalar o Windows</h2>
+                        <p class="text-xs text-gray-600 mb-6">O computador será reiniciado várias vezes. Isto poderá demorar algum tempo.</p>
+
+                        <div class="space-y-3 pl-4 text-xs sm:text-[13px]">
+                            <div id="inst-step-1" class="flex items-center gap-2.5 text-gray-500">
+                                <span class="w-4 text-center font-bold"></span>
+                                <span>A copiar ficheiros do Windows</span>
+                            </div>
+                            <div id="inst-step-2" class="flex items-center gap-2.5 text-gray-500">
+                                <span class="w-4 text-center font-bold"></span>
+                                <span id="inst-step-2-text">A preparar ficheiros para instalação (0%)</span>
+                            </div>
+                            <div id="inst-step-3" class="flex items-center gap-2.5 text-gray-500">
+                                <span class="w-4 text-center font-bold"></span>
+                                <span>A instalar funcionalidades</span>
+                            </div>
+                            <div id="inst-step-4" class="flex items-center gap-2.5 text-gray-500">
+                                <span class="w-4 text-center font-bold"></span>
+                                <span>A instalar atualizações</span>
+                            </div>
+                            <div id="inst-step-5" class="flex items-center gap-2.5 text-gray-500">
+                                <span class="w-4 text-center font-bold"></span>
+                                <span>A concluir</span>
+                            </div>
+                        </div>
+
+                        <!-- Barra de Progresso Inferior -->
+                        <div class="mt-8">
+                            <div class="w-full h-4 bg-[#e6e6e6] border border-[#bcbcbc] overflow-hidden">
+                                <div id="install-progress-bar" class="h-full bg-[#06b025] transition-all duration-200" style="width: 0%;"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="install-restart-box" class="hidden border-t border-gray-200 pt-3 flex items-center justify-between">
+                        <span class="text-xs text-gray-700">O Windows tem de ser reiniciado para continuar. A reiniciar dentro de <strong id="restart-countdown">10</strong> segundos...</span>
+                        <button onclick="finishInstallationOOBE()" class="win-btn win-btn-primary">Reiniciar agora</button>
+                    </div>
+                </div>
+
+                <!-- PASSO 9: CONCLUSÃO / OOBE SIMULADO -->
+                <div id="step-oobe" class="hidden flex-1 flex flex-col items-center justify-center text-center space-y-4">
+                    <div class="w-14 h-14 rounded-full bg-green-100 text-green-600 flex items-center justify-center text-3xl">✓</div>
+                    <h2 class="text-xl text-[#005a9e] font-medium">Instalação do Windows Concluída!</h2>
+                    <p class="text-xs sm:text-sm text-gray-600 max-w-md">
+                        Os ficheiros do sistema foram copiados com sucesso para <code class="font-mono bg-gray-100 px-1">C:\Windows</code> e o gestor de arranque UEFI/BCD foi configurado.
+                    </p>
+                    <div class="flex flex-wrap justify-center gap-2 pt-2">
+                        <button onclick="openCmd()" class="win-btn">Abrir CMD (Shift+F10)</button>
+                        <button onclick="rebootVM()" class="win-btn win-btn-primary">Reiniciar Simulador</button>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- ========================================================= -->
+        <!-- WINRE: AMBIENTE DE RECUPERAÇÃO DO WINDOWS (REPARAR PC)     -->
+        <!-- ========================================================= -->
+        <div id="winre-overlay" class="hidden fixed inset-0 bg-[#0067c0] text-white z-30 flex flex-col justify-center items-center p-6">
+            <div class="w-full max-w-2xl">
+                <h1 class="text-2xl sm:text-3xl font-light mb-8">Escolha uma opção</h1>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <button onclick="closeWinRE()" class="flex items-start gap-4 p-4 bg-white/10 hover:bg-white/20 border border-white/20 text-left transition cursor-pointer">
+                        <span class="text-2xl">➔</span>
+                        <div>
+                            <div class="font-semibold text-base">Continuar</div>
+                            <div class="text-xs text-blue-100">Sair e continuar para a Instalação do Windows</div>
+                        </div>
+                    </button>
+                    <button onclick="openCmd()" class="flex items-start gap-4 p-4 bg-white/10 hover:bg-white/20 border border-white/20 text-left transition cursor-pointer">
+                        <span class="text-2xl font-mono">&gt;_</span>
+                        <div>
+                            <div class="font-semibold text-base">Linha de Comandos</div>
+                            <div class="text-xs text-blue-100">Utilizar a Linha de Comandos para resolução avançada de problemas</div>
+                        </div>
+                    </button>
+                    <button onclick="runStartupRepair()" class="flex items-start gap-4 p-4 bg-white/10 hover:bg-white/20 border border-white/20 text-left transition cursor-pointer">
+                        <span class="text-2xl">🔧</span>
+                        <div>
+                            <div class="font-semibold text-base">Reparação do Arranque</div>
+                            <div class="text-xs text-blue-100">Corrigir problemas que impedem o carregamento do Windows</div>
+                        </div>
+                    </button>
+                    <button onclick="rebootVM(true)" class="flex items-start gap-4 p-4 bg-white/10 hover:bg-white/20 border border-white/20 text-left transition cursor-pointer">
+                        <span class="text-2xl">⚙</span>
+                        <div>
+                            <div class="font-semibold text-base">Definições de Firmware UEFI</div>
+                            <div class="text-xs text-blue-100">Alterar definições no firmware UEFI do PC (Ativar TPM 2.0 / Secure Boot)</div>
+                        </div>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ========================================================= -->
+        <!-- JANELA 1: PROMPT DE COMANDO (SHIFT + F10)                 -->
+        <!-- ========================================================= -->
+        <div id="cmd-window" class="hidden fixed top-12 left-4 sm:left-16 w-[94vw] sm:w-[700px] h-[420px] cmd-window flex flex-col z-40 rounded-[2px]">
+            <!-- Barra de Título CMD -->
+            <div id="cmd-titlebar" class="h-7 bg-white text-black flex items-center justify-between px-2 text-xs cursor-move">
+                <div class="flex items-center gap-2">
+                    <span class="bg-black text-white font-mono text-[10px] px-1 py-0.5 font-bold">C:\</span>
+                    <span id="cmd-title-text" class="truncate">Administrador: X:\windows\system32\cmd.exe</span>
+                </div>
+                <div class="flex items-center">
+                    <button onclick="minimizeCmd()" class="w-8 h-7 hover:bg-gray-200 flex items-center justify-center cursor-pointer">—</button>
+                    <button onclick="maximizeCmd()" class="w-8 h-7 hover:bg-gray-200 flex items-center justify-center cursor-pointer">☐</button>
+                    <button onclick="closeCmd()" class="w-8 h-7 hover:bg-[#e81123] hover:text-white flex items-center justify-center cursor-pointer">✕</button>
+                </div>
+            </div>
+
+            <!-- Área do Terminal -->
+            <div id="cmd-body" onclick="document.getElementById('cmd-input').focus()" class="flex-1 p-2.5 overflow-y-auto cmd-scroll cursor-text">
+                <div id="cmd-history" class="cmd-output"></div>
+                <div class="flex items-center cmd-input-line mt-0.5">
+                    <span id="cmd-prompt" class="mr-1.5 shrink-0">X:\Sources&gt;</span>
+                    <input type="text" id="cmd-input" autocomplete="off" spellcheck="false"
+                        class="flex-1 bg-transparent border-none outline-none text-inherit font-inherit p-0 m-0 caret-white">
+                </div>
+            </div>
+        </div>
+
+        <!-- ========================================================= -->
+        <!-- JANELA 2: EDITOR DE REGISTO (REGEDIT)                     -->
+        <!-- ========================================================= -->
+        <div id="regedit-window" class="hidden fixed top-16 left-6 sm:left-28 w-[92vw] sm:w-[660px] h-[430px] win-window z-40">
+            <div class="win-titlebar bg-white">
+                <div class="flex items-center gap-2">
+                    <span class="text-blue-600 font-bold">⊞</span>
+                    <span>Editor de Registo</span>
+                </div>
+                <button onclick="closeAppWindow('regedit-window')" class="win-btn-ctrl close cursor-pointer">✕</button>
+            </div>
+            <div class="bg-[#f0f0f0] border-b border-gray-300 px-2 py-1 text-xs flex items-center justify-between">
+                <span id="reg-path-bar" class="font-mono text-gray-700 truncate">Computador\HKEY_LOCAL_MACHINE\SYSTEM\Setup</span>
+                <div class="flex gap-1.5">
+                    <button onclick="regCreateLabConfig()" class="px-2 py-0.5 bg-blue-600 text-white rounded text-[11px] hover:bg-blue-700 cursor-pointer">+ Criar LabConfig (Bypass Win11)</button>
+                </div>
+            </div>
+            <div class="flex-1 grid grid-cols-12 min-h-0 text-xs">
+                <!-- Árvore de Chaves -->
+                <div class="col-span-5 border-r border-gray-300 p-2 overflow-y-auto bg-white space-y-1 font-mono">
+                    <div class="text-gray-600">▾ Computador</div>
+                    <div class="pl-3 text-gray-600">▸ HKEY_CLASSES_ROOT</div>
+                    <div class="pl-3 text-gray-600">▸ HKEY_CURRENT_USER</div>
+                    <div class="pl-3 text-gray-800">▾ HKEY_LOCAL_MACHINE</div>
+                    <div class="pl-6 text-gray-800">▾ SYSTEM</div>
+                    <div onclick="selectRegKey('Setup')" id="reg-node-setup" class="pl-9 py-0.5 px-1 bg-blue-100 text-blue-900 cursor-pointer">▾ Setup</div>
+                    <div id="reg-node-labconfig" onclick="selectRegKey('LabConfig')" class="hidden pl-12 py-0.5 px-1 hover:bg-blue-50 cursor-pointer">📁 LabConfig</div>
+                    <div id="reg-node-mo" onclick="selectRegKey('MoSetup')" class="pl-12 py-0.5 px-1 hover:bg-blue-50 cursor-pointer">📁 MoSetup</div>
+                </div>
+                <!-- Valores DWORD -->
+                <div class="col-span-7 p-2 overflow-y-auto bg-white">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="border-b border-gray-300 text-gray-600">
+                                <th class="py-1 font-normal">Nome</th>
+                                <th class="py-1 font-normal">Tipo</th>
+                                <th class="py-1 font-normal">Dados</th>
+                            </tr>
+                        </thead>
+                        <tbody id="reg-values-tbody" class="divide-y divide-gray-100 font-mono text-[11px]">
+                        </tbody>
+                    </table>
+                    <div id="reg-actions-bar" class="mt-4 pt-3 border-t border-gray-200 hidden">
+                        <p class="text-[11px] text-gray-600 mb-2">Adicionar/Alternar valores DWORD (32 bits) em <strong id="reg-selected-name">LabConfig</strong>:</p>
+                        <div class="flex flex-wrap gap-1.5">
+                            <button onclick="toggleRegDword('BypassTPMCheck')" class="win-btn !h-6 !text-[11px] !px-2">BypassTPMCheck</button>
+                            <button onclick="toggleRegDword('BypassSecureBootCheck')" class="win-btn !h-6 !text-[11px] !px-2">BypassSecureBootCheck</button>
+                            <button onclick="toggleRegDword('BypassRAMCheck')" class="win-btn !h-6 !text-[11px] !px-2">BypassRAMCheck</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ========================================================= -->
+        <!-- JANELA 3: BLOCO DE NOTAS (NOTEPAD + TRUQUE FILE -> OPEN)  -->
+        <!-- ========================================================= -->
+        <div id="notepad-window" class="hidden fixed top-20 left-8 sm:left-32 w-[90vw] sm:w-[560px] h-[380px] win-window z-40">
+            <div class="win-titlebar bg-white">
+                <div class="flex items-center gap-2">
+                    <span class="text-sky-600 font-bold">📝</span>
+                    <span id="notepad-title">Sem título - Bloco de Notas</span>
+                </div>
+                <button onclick="closeAppWindow('notepad-window')" class="win-btn-ctrl close cursor-pointer">✕</button>
+            </div>
+            <div class="bg-[#f5f5f5] border-b border-gray-300 px-2 py-0.5 text-xs flex gap-4">
+                <button onclick="openNotepadExplorerDialog()" class="hover:bg-blue-100 px-1.5 py-0.5 cursor-pointer font-medium text-blue-800">Ficheiro ▾ (Abrir Explorador!)</button>
+                <button onclick="document.getElementById('notepad-textarea').value=''" class="hover:bg-gray-200 px-1.5 py-0.5 cursor-pointer">Editar</button>
+            </div>
+            <textarea id="notepad-textarea" class="flex-1 p-2 font-mono text-xs resize-none outline-none border-none select-text" placeholder="Escreva aqui ou clique em Ficheiro -> Abrir para usar o famoso truque do Explorador de Ficheiros no WinPE..."></textarea>
+        </div>
+
+        <!-- DIÁLOGO "ABRIR" DO NOTEPAD (O FAMOSO MINI-EXPLORADOR DO WINPE!) -->
+        <div id="notepad-open-dialog" class="hidden fixed top-24 left-10 sm:left-40 w-[88vw] sm:w-[520px] h-[350px] win-window z-50">
+            <div class="win-titlebar bg-white">
+                <span>Abrir (Truque do Explorador WinPE)</span>
+                <button onclick="closeAppWindow('notepad-open-dialog')" class="win-btn-ctrl close cursor-pointer">✕</button>
+            </div>
+            <div class="p-2 bg-[#f0f0f0] border-b border-gray-300 flex items-center gap-2 text-xs">
+                <span>Procurar em:</span>
+                <select id="np-drive-select" onchange="renderNotepadFiles(this.value)" class="win-select flex-1 py-0.5">
+                    <option value="X:\Sources">Boot (X:\Sources)</option>
+                    <option value="X:\Windows\System32">System32 (X:\Windows\System32)</option>
+                    <option value="D:\">Suporte de Instalação (D:\)</option>
+                    <option value="C:\">Disco Local (C:\)</option>
+                </select>
+            </div>
+            <div id="np-files-list" class="flex-1 p-2 overflow-y-auto bg-white grid grid-cols-2 sm:grid-cols-3 gap-2 content-start text-xs">
+                <!-- Ficheiros virtuais -->
+            </div>
+            <div class="p-2 bg-[#f0f0f0] border-t border-gray-300 flex items-center justify-between text-xs">
+                <span>Ficheiros do tipo: <strong>Todos os ficheiros (*.*)</strong></span>
+                <button onclick="closeAppWindow('notepad-open-dialog')" class="win-btn !h-6 !px-3">Cancelar</button>
+            </div>
+        </div>
+
+        <!-- ========================================================= -->
+        <!-- JANELA 4: GESTOR DE TAREFAS (TASKMGR)                     -->
+        <!-- ========================================================= -->
+        <div id="taskmgr-window" class="hidden fixed top-16 right-8 w-[88vw] sm:w-[440px] h-[340px] win-window z-40">
+            <div class="win-titlebar bg-white">
+                <span>Gestor de Tarefas</span>
+                <button onclick="closeAppWindow('taskmgr-window')" class="win-btn-ctrl close cursor-pointer">✕</button>
+            </div>
+            <div class="flex-1 p-2 overflow-y-auto bg-white text-xs">
+                <table class="w-full text-left border-collapse">
+                    <thead class="bg-gray-100 border-b border-gray-300">
+                        <tr>
+                            <th class="py-1 px-2">Nome do Processo</th>
+                            <th class="py-1 px-2">PID</th>
+                            <th class="py-1 px-2">Memória</th>
+                            <th class="py-1 px-2">Ação</th>
+                        </tr>
+                    </thead>
+                    <tbody id="taskmgr-tbody" class="divide-y divide-gray-200 font-mono">
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- ========================================================= -->
+        <!-- JANELA 5: AJUDA DO WINDOWS (SHIFT + F1)                   -->
+        <!-- ========================================================= -->
+        <div id="help-window" class="hidden fixed top-20 left-12 w-[88vw] sm:w-[480px] h-[340px] win-window z-40">
+            <div class="win-titlebar bg-white">
+                <span>Ajuda e Suporte do Windows (Shift + F1)</span>
+                <button onclick="closeAppWindow('help-window')" class="win-btn-ctrl close cursor-pointer">✕</button>
+            </div>
+            <div class="flex-1 p-4 overflow-y-auto text-xs space-y-2.5 bg-white text-gray-800">
+                <h3 class="text-sm font-bold text-[#005a9e]">Ajuda da Instalação do Windows</h3>
+                <p>Descobriu o atalho secreto <strong>Shift + F1</strong> presente desde o Windows Vista/7/10/11!</p>
+                <p>Na instalação real do Windows, este atalho abre o motor <code>winhlp32 / mshta</code> com páginas HTML locais do WinPE, que também podia ser usado para abrir o Internet Explorer ou um navegador de ficheiros.</p>
+                <div class="p-2.5 bg-blue-50 border border-blue-200 rounded">
+                    <strong>Atalhos de Teclado Autênticos Suportados:</strong>
+                    <ul class="list-disc pl-4 mt-1 space-y-1">
+                        <li><code>Shift + F10</code> — Abre a Linha de Comandos (CMD)</li>
+                        <li><code>Shift + F1</code> — Abre esta janela de Ajuda</li>
+                        <li><code>Alt + F4</code> — Fecha a janela ativa</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <!-- ========================================================= -->
+        <!-- DIÁLOGO MODAL GENÉRICO DO WINDOWS (CONFIRMAÇÕES/ERROS)    -->
+        <!-- ========================================================= -->
+        <div id="win-dialog-overlay" class="hidden fixed inset-0 bg-black/35 flex items-center justify-center z-50 p-4">
+            <div class="win-window w-full max-w-[420px]">
+                <div class="win-titlebar">
+                    <span id="win-dialog-title">Instalação do Windows</span>
+                    <button onclick="closeWinDialog()" class="win-btn-ctrl close cursor-pointer">✕</button>
+                </div>
+                <div class="p-5 flex items-start gap-3.5 bg-white text-xs sm:text-[13px] text-gray-800">
+                    <div id="win-dialog-icon" class="text-2xl shrink-0">⚠️</div>
+                    <div id="win-dialog-body" class="leading-relaxed"></div>
+                </div>
+                <div id="win-dialog-footer" class="px-4 py-2.5 bg-[#f0f0f0] border-t border-gray-300 flex justify-end gap-2">
+                </div>
+            </div>
+        </div>
+
+        <!-- ========================================================= -->
+        <!-- MODAL DE EASTER EGGS E GUIA DE COMANDOS                   -->
+        <!-- ========================================================= -->
+        <div id="easter-eggs-modal" class="hidden fixed inset-0 bg-black/60 backdrop-blur-xs flex items-center justify-center z-50 p-3">
+            <div class="bg-zinc-900 text-zinc-100 border border-purple-500/40 rounded-xl w-full max-w-2xl max-h-[85vh] flex flex-col shadow-2xl overflow-hidden">
+                <div class="px-5 py-3.5 bg-purple-950/80 border-b border-purple-500/30 flex items-center justify-between">
+                    <div class="flex items-center gap-2">
+                        <span class="text-xl">🥚</span>
+                        <h3 class="font-bold text-base text-white">Segredos & Comandos Reais da Instalação do Windows</h3>
+                    </div>
+                    <button onclick="toggleModal('easter-eggs-modal')" class="text-zinc-400 hover:text-white text-lg cursor-pointer">✕</button>
+                </div>
+                <div class="p-5 overflow-y-auto space-y-4 text-xs sm:text-sm">
+                    <div class="bg-zinc-800/80 p-3.5 rounded-lg border border-zinc-700">
+                        <h4 class="font-bold text-green-400 font-mono mb-1">1. Shift + F10 (Linha de Comandos WinPE)</h4>
+                        <p class="text-zinc-300 text-xs leading-relaxed">
+                            Abre o <code class="text-amber-300">cmd.exe</code> com privilégios máximos (<code class="text-amber-300">nt authority\system</code>). Experimente comandos reais:
+                        </p>
+                        <div class="mt-2 flex flex-wrap gap-1.5 font-mono text-[11px]">
+                            <button onclick="runQuickCmd('diskpart')" class="px-2 py-1 bg-black hover:bg-zinc-950 text-green-400 rounded border border-zinc-700 cursor-pointer">diskpart</button>
+                            <button onclick="runQuickCmd('regedit')" class="px-2 py-1 bg-black hover:bg-zinc-950 text-green-400 rounded border border-zinc-700 cursor-pointer">regedit</button>
+                            <button onclick="runQuickCmd('notepad')" class="px-2 py-1 bg-black hover:bg-zinc-950 text-green-400 rounded border border-zinc-700 cursor-pointer">notepad</button>
+                            <button onclick="runQuickCmd('taskmgr')" class="px-2 py-1 bg-black hover:bg-zinc-950 text-green-400 rounded border border-zinc-700 cursor-pointer">taskmgr</button>
+                            <button onclick="runQuickCmd('explorer')" class="px-2 py-1 bg-black hover:bg-zinc-950 text-red-400 rounded border border-zinc-700 cursor-pointer">explorer (erro WinPE)</button>
+                            <button onclick="runQuickCmd('systeminfo')" class="px-2 py-1 bg-black hover:bg-zinc-950 text-green-400 rounded border border-zinc-700 cursor-pointer">systeminfo</button>
+                            <button onclick="runQuickCmd('oobe\\bypassnro')" class="px-2 py-1 bg-black hover:bg-zinc-950 text-green-400 rounded border border-zinc-700 cursor-pointer">oobe\bypassnro</button>
+                            <button onclick="runQuickCmd('color 0a')" class="px-2 py-1 bg-black hover:bg-zinc-950 text-green-400 rounded border border-zinc-700 cursor-pointer">color 0a</button>
+                        </div>
+                    </div>
+
+                    <div class="bg-zinc-800/80 p-3.5 rounded-lg border border-zinc-700">
+                        <h4 class="font-bold text-purple-300 mb-1">2. O Truque do Bloco de Notas (Mini-Explorador de Ficheiros)</h4>
+                        <p class="text-zinc-300 text-xs leading-relaxed">
+                            Como o WinPE não tem o <code>explorer.exe</code>, os técnicos escrevem <code class="text-amber-300">notepad</code> no CMD e clicam em <strong>Ficheiro → Abrir</strong>. A janela de seleção de ficheiros funciona como um Explorador completo para navegar em <code>X:\</code>, <code>C:\</code> e <code>D:\</code>!
+                        </p>
+                    </div>
+
+                    <div class="bg-zinc-800/80 p-3.5 rounded-lg border border-zinc-700">
+                        <h4 class="font-bold text-blue-300 mb-1">3. Contornar o Bloqueio TPM 2.0 / Secure Boot do Windows 11</h4>
+                        <p class="text-zinc-300 text-xs leading-relaxed">
+                            No modo <strong>Win 11 23H2</strong>, ao aceitar os termos de licença surge o erro <em>"Este PC não pode executar o Windows 11"</em>. Pode contorná-lo abrindo o <code>regedit</code> ou executando no CMD:
+                        </p>
+                        <pre class="mt-1.5 p-2 bg-black rounded font-mono text-[11px] text-amber-300 overflow-x-auto select-all">reg add HKLM\SYSTEM\Setup\LabConfig /v BypassTPMCheck /t REG_DWORD /d 1 /f</pre>
+                    </div>
+
+                    <div class="bg-zinc-800/80 p-3.5 rounded-lg border border-zinc-700">
+                        <h4 class="font-bold text-amber-300 mb-1">4. Diskpart Sincronizado em Tempo Real</h4>
+                        <p class="text-zinc-300 text-xs leading-relaxed">
+                            Entre no <code>diskpart</code> e use <code class="text-green-400">list disk</code>, <code class="text-green-400">select disk 0</code>, <code class="text-green-400">clean</code>, <code class="text-green-400">convert gpt</code>, <code class="text-green-400">create partition primary</code>, <code class="text-green-400">format fs=ntfs quick</code>. Tudo o que fizer no terminal atualiza o gestor gráfico de partições!
+                        </p>
+                    </div>
+
+                    <div class="bg-zinc-800/80 p-3.5 rounded-lg border border-zinc-700">
+                        <h4 class="font-bold text-pink-300 mb-1">5. Outros Segredos Clássicos</h4>
+                        <ul class="list-disc pl-4 text-zinc-300 text-xs space-y-1">
+                            <li><strong>Shift + F1:</strong> Abre a janela oculta de Ajuda do Windows Setup.</li>
+                            <li><strong>Taskmgr → Terminar setup.exe:</strong> Encerrar o processo <code>setup.exe</code> no Gestor de Tarefas reinicia imediatamente o ambiente WinPE (comportamento real!).</li>
+                            <li><strong>Chaves Genéricas KMS:</strong> Introduza chaves oficiais de instalação para filtrar edições específicas.</li>
+                        </ul>
+                    </div>
+                </div>
+                <div class="px-5 py-3 bg-zinc-950 border-t border-zinc-800 flex justify-end">
+                    <button onclick="toggleModal('easter-eggs-modal')" class="px-4 py-1.5 bg-purple-600 hover:bg-purple-500 text-white rounded text-xs font-medium cursor-pointer">Fechar Guia</button>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        /* =========================================================================
+           ESTADO GLOBAL DO SIMULADOR WINPE / WINDOWS SETUP
+           ========================================================================= */
+        const state = {
+            osVersion: '11', // '11' ou '10'
+            currentStep: 'step-lang',
+            selectedEditionIndex: 1,
+            productKeyEditionFilter: null,
+            // Registo do Windows (Registry)
+            registry: {
+                Setup: {
+                    CmdLine: { type: 'REG_SZ', data: 'X:\\sources\\setup.exe' },
+                    SetupType: { type: 'REG_DWORD', data: '0x00000001 (1)' },
+                    SystemSetupInProgress: { type: 'REG_DWORD', data: '0x00000001 (1)' }
+                },
+                MoSetup: {
+                    AllowUpgradesWithUnsupportedTPMOrCPU: { type: 'REG_DWORD', data: '0x00000000 (0)' }
+                },
+                LabConfig: null // Criado via regedit ou reg add
+            },
+            selectedRegKey: 'Setup',
+            // Discos e Partições (Sincronizados com Diskpart!)
+            disks: [
+                {
+                    id: 0,
+                    name: 'Unidade 0',
+                    totalMB: 131072, // 128.0 GB
+                    style: 'GPT',
+                    status: 'Online',
+                    partitions: [
+                        // Começa como espaço não alocado para o utilizador poder criar ou usar diskpart
+                    ]
+                }
+            ],
+            selectedRow: { diskId: 0, partIndex: -1 }, // -1 significa Espaço não alocado
+            // Estado do CMD & Diskpart
+            cmdCwd: 'X:\\Sources',
+            cmdHistory: [],
+            cmdHistoryIdx: -1,
+            inDiskpart: false,
+            dpSelectedDisk: null,
+            dpSelectedPart: null,
+            // Sistema de Ficheiros Virtual WinPE
+            vfs: {
+                'X:\\Sources': ['setup.exe', 'boot.wim', 'install.wim', 'ei.cfg', 'spwizimg.dll', 'autorun.inf'],
+                'X:\\Windows\\System32': ['cmd.exe', 'diskpart.exe', 'regedit.exe', 'notepad.exe', 'taskmgr.exe', 'wpeutil.exe', 'bcdboot.exe', 'bootrec.exe', 'dism.exe', 'sfc.exe', 'winpeshl.exe'],
+                'D:\\': ['setup.exe', 'bootmgr', 'bootmgr.efi', 'sources\\install.wim', 'support\\logging'],
+                'C:\\': []
+            }
+        };
+
+        const EDITIONS_11 = [
+            { name: 'Windows 11 Home', arch: 'x64', date: '15/10/2025' },
+            { name: 'Windows 11 Pro', arch: 'x64', date: '15/10/2025' },
+            { name: 'Windows 11 Education', arch: 'x64', date: '15/10/2025' },
+            { name: 'Windows 11 Enterprise', arch: 'x64', date: '15/10/2025' }
+        ];
+
+        const EDITIONS_10 = [
+            { name: 'Windows 10 Home', arch: 'x64', date: '12/08/2025' },
+            { name: 'Windows 10 Pro', arch: 'x64', date: '12/08/2025' },
+            { name: 'Windows 10 Education', arch: 'x64', date: '12/08/2025' },
+            { name: 'Windows 10 Enterprise', arch: 'x64', date: '12/08/2025' }
+        ];
+
+        const KNOWN_KEYS = {
+            'W269N-WFGWX-YVC9B-4J6C9-T83GX': 'Pro',
+            'VK7JG-NPHTM-C97JM-9MPGT-3V66T': 'Pro',
+            'TX9XD-98N7V-6WMQ6-BX7FG-H8Q99': 'Home',
+            'YTMG3-N6DKC-DKB77-7M9GH-8HVX7': 'Home',
+            'NW6C2-QMPVW-D7KKK-3GKT6-VCFB2': 'Education',
+            'NPPR9-FWDCX-D2C8J-H872K-2YT43': 'Enterprise'
+        };
+
+        /* =========================================================================
+           INICIALIZAÇÃO E SEQUÊNCIA DE BOOT
+           ========================================================================= */
+        window.onload = function () {
+            startBootSequence(false);
+            setupKeyboardShortcuts();
+            makeDraggable(document.getElementById('cmd-window'), document.getElementById('cmd-titlebar'));
+            initCmdWelcome();
+        };
+
+        function startBootSequence(showBiosPrompt = false) {
+            const bootScreen = document.getElementById('screen-boot');
+            const setupScreen = document.getElementById('screen-setup');
+            const biosText = document.getElementById('boot-bios-text');
+            const logoContainer = document.getElementById('boot-logo-container');
+
+            setupScreen.classList.add('hidden');
+            bootScreen.classList.remove('hidden');
+
+            if (showBiosPrompt) {
+                logoContainer.classList.add('hidden');
+                biosText.classList.remove('hidden');
+
+                const onKeyBoot = () => {
+                    window.removeEventListener('keydown', onKeyBoot);
+                    window.removeEventListener('click', onKeyBoot);
+                    biosText.classList.add('hidden');
+                    logoContainer.classList.remove('hidden');
+                    setTimeout(() => finishBoot(), 1800);
+                };
+                window.addEventListener('keydown', onKeyBoot);
+                window.addEventListener('click', onKeyBoot);
+            } else {
+                biosText.classList.add('hidden');
+                logoContainer.classList.remove('hidden');
+                setTimeout(() => finishBoot(), 2000);
+            }
+        }
+
+        function finishBoot() {
+            document.getElementById('screen-boot').classList.add('hidden');
+            document.getElementById('screen-setup').classList.remove('hidden');
+            goToStep('step-lang');
+        }
+
+        function rebootVM(showBios = true) {
+            closeWinDialog();
+            closeWinRE();
+            closeCmd();
+            closeAppWindow('regedit-window');
+            closeAppWindow('notepad-window');
+            closeAppWindow('taskmgr-window');
+            startBootSequence(showBios);
+        }
+
+        function toggleWin11Mode() {
+            state.osVersion = state.osVersion === '11' ? '10' : '11';
+            const label = state.osVersion === '11' ? 'ISO: Win 11 23H2' : 'ISO: Win 10 22H2';
+            document.getElementById('btn-win-ver').textContent = label;
+            document.getElementById('step1-os-label').textContent = `Windows ${state.osVersion}`;
+            document.getElementById('hero-os-title').textContent = `Windows ${state.osVersion}`;
+            renderEditionsTable();
+            showMessageBox(
+                `Imagem ISO Alterada para Windows ${state.osVersion}`,
+                state.osVersion === '11'
+                    ? 'Modo Windows 11 ativo: A instalação verificará os requisitos de TPM 2.0 e Secure Boot após aceitar os termos de licença.'
+                    : 'Modo Windows 10 ativo: A instalação não exige TPM 2.0.'
+            );
+        }
+
+        /* =========================================================================
+           NAVEGAÇÃO ENTRE OS PASSOS DA INSTALAÇÃO DO WINDOWS
+           ========================================================================= */
+        function goToStep(stepId) {
+            state.currentStep = stepId;
+            const mainWin = document.getElementById('setup-main-window');
+            const installNowHero = document.getElementById('step-install-now');
+
+            const allSteps = [
+                'step-lang', 'step-key', 'step-edition', 'step-license',
+                'step-tpm-error', 'step-type', 'step-disks', 'step-installing', 'step-oobe'
+            ];
+
+            if (stepId === 'step-install-now') {
+                mainWin.classList.add('hidden');
+                installNowHero.classList.remove('hidden');
+                return;
+            }
+
+            installNowHero.classList.add('hidden');
+            mainWin.classList.remove('hidden');
+
+            allSteps.forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.classList.add('hidden');
+            });
+
+            const target = document.getElementById(stepId);
+            if (target) target.classList.remove('hidden');
+
+            if (stepId === 'step-edition') renderEditionsTable();
+            if (stepId === 'step-disks') renderPartitionsTable();
+        }
+
+        /* =========================================================================
+           PASSO 3 & 4: CHAVE DO PRODUTO E EDIÇÕES
+           ========================================================================= */
+        function formatProductKey(input) {
+            let val = input.value.replace(/[^a-zA-Z0-9]/g, '').toUpperCase();
+            let parts = val.match(/.{1,5}/g);
+            input.value = parts ? parts.join('-').substring(0, 29) : '';
+            document.getElementById('btn-key-next').disabled = input.value.length < 29;
+        }
+
+        function validateProductKey() {
+            const key = document.getElementById('product-key-input').value.trim().toUpperCase();
+            if (KNOWN_KEYS[key]) {
+                state.productKeyEditionFilter = KNOWN_KEYS[key];
+                goToStep('step-edition');
+            } else {
+                showMessageBox(
+                    'Chave do Produto Inválida',
+                    'A chave do produto introduzida não corresponde a nenhuma das imagens do Windows disponíveis para instalação. Introduza uma chave do produto diferente ou clique em "Não tenho uma chave do produto".'
+                );
+            }
+        }
+
+        function skipProductKey() {
+            state.productKeyEditionFilter = null;
+            goToStep('step-edition');
+        }
+
+        function renderEditionsTable() {
+            const tbody = document.getElementById('editions-tbody');
+            const list = state.osVersion === '11' ? EDITIONS_11 : EDITIONS_10;
+            const filtered = state.productKeyEditionFilter
+                ? list.filter(e => e.name.includes(state.productKeyEditionFilter))
+                : list;
+
+            if (state.selectedEditionIndex >= filtered.length) state.selectedEditionIndex = 0;
+
+            tbody.innerHTML = filtered.map((ed, idx) => `
+                <tr onclick="selectEdition(${idx})" class="cursor-pointer ${idx === state.selectedEditionIndex ? 'bg-[#0078d7] text-white' : 'hover:bg-blue-50'}">
+                    <td class="py-1.5 px-2.5">${ed.name}</td>
+                    <td class="py-1.5 px-2.5">${ed.arch}</td>
+                    <td class="py-1.5 px-2.5">${ed.date}</td>
+                </tr>
+            `).join('');
+        }
+
+        function selectEdition(idx) {
+            state.selectedEditionIndex = idx;
+            renderEditionsTable();
+        }
+
+        function confirmEdition() {
+            const list = state.osVersion === '11' ? EDITIONS_11 : EDITIONS_10;
+            const filtered = state.productKeyEditionFilter
+                ? list.filter(e => e.name.includes(state.productKeyEditionFilter))
+                : list;
+            const chosen = filtered[state.selectedEditionIndex] || filtered[0];
+            document.getElementById('license-os-title').textContent = chosen.name.toUpperCase();
+            goToStep('step-license');
+        }
+
+        /* =========================================================================
+           PASSO 5B: VERIFICAÇÃO TPM 2.0 / SECURE BOOT (WINDOWS 11)
+           ========================================================================= */
+        function checkHardwareRequirements(isRecheck = false) {
+            if (state.osVersion === '10') {
+                goToStep('step-type');
+                return;
+            }
+
+            const lab = state.registry.LabConfig;
+            const bypassTPM = lab && lab.BypassTPMCheck && lab.BypassTPMCheck.data.includes('(1)');
+            const bypassSB = lab && lab.BypassSecureBootCheck && lab.BypassSecureBootCheck.data.includes('(1)');
+
+            if (bypassTPM && bypassSB) {
+                goToStep('step-type');
+            } else {
+                document.getElementById('tpm-status-line').textContent = bypassTPM
+                    ? '✓ TPM 2.0: Ignorado via Registo (BypassTPMCheck = 1)'
+                    : '✗ TPM 2.0: Não detetado ou desativado (BypassTPMCheck = 0)';
+                document.getElementById('sb-status-line').textContent = bypassSB
+                    ? '✓ Arranque Seguro: Ignorado via Registo (BypassSecureBootCheck = 1)'
+                    : '✗ Arranque Seguro (Secure Boot): Não suportado (BypassSecureBootCheck = 0)';
+
+                goToStep('step-tpm-error');
+            }
+        }
+
+        /* =========================================================================
+           PASSO 6: ERRO CLÁSSICO DA OPÇÃO "ATUALIZAÇÃO"
+           ========================================================================= */
+        function triggerUpgradeError() {
+            showMessageBox(
+                'Relatório de compatibilidade',
+                'A opção de atualização não está disponível se iniciar o computador com o suporte de dados de instalação do Windows.\n\nSe uma cópia do Windows já estiver instalada neste computador e pretender efetuar uma atualização, remova o suporte de dados de instalação e reinicie o computador. Depois de o Windows iniciar normalmente, insira o suporte de dados de instalação e execute a Instalação do Windows.'
+            );
+        }
+
+        /* =========================================================================
+           PASSO 7: GESTOR DE PARTIÇÕES (SINCRONIZADO COM DISKPART)
+           ========================================================================= */
+        function formatSizeGB(mb) {
+            if (mb >= 1024) return (mb / 1024).toFixed(1) + ' GB';
+            return mb + ' MB';
+        }
+
+        function getUnallocatedMB(disk) {
+            const used = disk.partitions.reduce((acc, p) => acc + p.sizeMB, 0);
+            return Math.max(0, disk.totalMB - used);
+        }
+
+        function renderPartitionsTable() {
+            const tbody = document.getElementById('partitions-tbody');
+            let rowsHtml = '';
+
+            state.disks.forEach(disk => {
+                disk.partitions.forEach((part, pIdx) => {
+                    const isSelected = state.selectedRow.diskId === disk.id && state.selectedRow.partIndex === pIdx;
+                    rowsHtml += `
+                        <tr onclick="selectPartitionRow(${disk.id}, ${pIdx})" class="cursor-pointer ${isSelected ? 'bg-[#0078d7] text-white' : 'hover:bg-blue-50'}">
+                            <td class="py-1.5 px-2 flex items-center gap-1.5">
+                                <span>🖴</span> ${disk.name} Partição ${pIdx + 1}${part.label ? ': ' + part.label : ''}
+                            </td>
+                            <td class="py-1.5 px-2">${formatSizeGB(part.sizeMB)}</td>
+                            <td class="py-1.5 px-2">${formatSizeGB(part.freeMB)}</td>
+                            <td class="py-1.5 px-2">${part.type}</td>
+                        </tr>
+                    `;
+                });
+
+                const unalloc = getUnallocatedMB(disk);
+                if (unalloc > 0 || disk.partitions.length === 0) {
+                    const isSelected = state.selectedRow.diskId === disk.id && state.selectedRow.partIndex === -1;
+                    rowsHtml += `
+                        <tr onclick="selectPartitionRow(${disk.id}, -1)" class="cursor-pointer ${isSelected ? 'bg-[#0078d7] text-white' : 'hover:bg-blue-50'}">
+                            <td class="py-1.5 px-2 flex items-center gap-1.5">
+                                <span>🖴</span> ${disk.name} Espaço não alocado
+                            </td>
+                            <td class="py-1.5 px-2">${formatSizeGB(unalloc)}</td>
+                            <td class="py-1.5 px-2">${formatSizeGB(unalloc)}</td>
+                            <td class="py-1.5 px-2"></td>
+                        </tr>
+                    `;
+                }
+            });
+
+            tbody.innerHTML = rowsHtml;
+            updateDiskButtonsState();
+        }
+
+        function selectPartitionRow(diskId, partIndex) {
+            state.selectedRow = { diskId, partIndex };
+            toggleNewPartitionBox(false);
+            renderPartitionsTable();
+        }
+
+        function updateDiskButtonsState() {
+            const disk = state.disks.find(d => d.id === state.selectedRow.diskId);
+            const pIdx = state.selectedRow.partIndex;
+            const btnDel = document.getElementById('btn-disk-delete');
+            const btnFmt = document.getElementById('btn-disk-format');
+            const btnNew = document.getElementById('btn-disk-new');
+            const btnNext = document.getElementById('btn-disks-next');
+            const warnBox = document.getElementById('disk-warning');
+            const warnText = document.getElementById('disk-warning-text');
+
+            warnBox.classList.add('hidden');
+
+            if (!disk) return;
+
+            if (pIdx === -1) {
+                // Espaço não alocado selecionado
+                const unalloc = getUnallocatedMB(disk);
+                btnDel.disabled = true;
+                btnFmt.disabled = true;
+                btnNew.disabled = unalloc < 100;
+                btnNext.disabled = unalloc < 20480; // Mínimo 20GB
+                if (unalloc < 20480) {
+                    warnBox.classList.remove('hidden');
+                    warnText.textContent = 'O Windows não pode ser instalado neste espaço de disco rígido. A partição é demasiado pequena (mínimo 20 GB).';
+                }
+            } else {
+                // Partição existente selecionada
+                const part = disk.partitions[pIdx];
+                btnDel.disabled = false;
+                btnFmt.disabled = false;
+                btnNew.disabled = true;
+
+                if (part.type !== 'Principal' || part.sizeMB < 20480) {
+                    btnNext.disabled = true;
+                    warnBox.classList.remove('hidden');
+                    warnText.textContent = `Não é possível instalar o Windows na partição ${pIdx + 1} da ${disk.name}. O Windows tem de ser instalado numa partição formatada como NTFS (Tipo: Principal, mínimo 20 GB).`;
+                } else {
+                    btnNext.disabled = false;
+                }
+            }
+        }
+
+        function toggleNewPartitionBox(forceState) {
+            const box = document.getElementById('new-partition-box');
+            const show = typeof forceState === 'boolean' ? forceState : box.classList.contains('hidden');
+            if (show) {
+                const disk = state.disks.find(d => d.id === state.selectedRow.diskId);
+                document.getElementById('new-part-size').value = getUnallocatedMB(disk);
+                box.classList.remove('hidden');
+            } else {
+                box.classList.add('hidden');
+            }
+        }
+
+        function createPartitionFromGUI() {
+            const disk = state.disks.find(d => d.id === state.selectedRow.diskId);
+            const unalloc = getUnallocatedMB(disk);
+            let reqMB = parseInt(document.getElementById('new-part-size').value, 10);
+            if (isNaN(reqMB) || reqMB < 100) reqMB = 100;
+            if (reqMB > unalloc) reqMB = unalloc;
+
+            // Simula o comportamento autêntico do Windows Setup: cria EFI (100MB) + MSR (16MB) automaticamente se ainda não existirem!
+            const hasSystem = disk.partitions.some(p => p.type === 'Sistema');
+            if (!hasSystem && reqMB > 500) {
+                showConfirmDialog(
+                    'Instalação do Windows',
+                    'Para garantir que todas as funcionalidades do Windows funcionam corretamente, o Windows poderá criar partições adicionais para ficheiros de sistema.',
+                    () => {
+                        disk.partitions.push({ label: 'Sistema', sizeMB: 100, freeMB: 72, type: 'Sistema', fs: 'FAT32', letter: '' });
+                        disk.partitions.push({ label: 'Reservado MSR', sizeMB: 16, freeMB: 16, type: 'MSR (Reservado)', fs: 'RAW', letter: '' });
+                        const mainSize = Math.max(100, reqMB - 116);
+                        disk.partitions.push({ label: '', sizeMB: mainSize, freeMB: mainSize - 40, type: 'Principal', fs: 'NTFS', letter: 'C' });
+                        state.selectedRow.partIndex = disk.partitions.length - 1;
+                        toggleNewPartitionBox(false);
+                        renderPartitionsTable();
+                    }
+                );
+            } else {
+                disk.partitions.push({ label: '', sizeMB: reqMB, freeMB: reqMB - 20, type: 'Principal', fs: 'NTFS', letter: 'C' });
+                state.selectedRow.partIndex = disk.partitions.length - 1;
+                toggleNewPartitionBox(false);
+                renderPartitionsTable();
+            }
+        }
+
+        function deleteSelectedPartition() {
+            const disk = state.disks.find(d => d.id === state.selectedRow.diskId);
+            const pIdx = state.selectedRow.partIndex;
+            if (!disk || pIdx < 0) return;
+
+            showConfirmDialog(
+                'Instalação do Windows',
+                'Esta partição poderá conter ficheiros ou aplicações importantes do fabricante do computador. Se eliminar esta partição, todos os dados nela armazenados serão perdidos.',
+                () => {
+                    disk.partitions.splice(pIdx, 1);
+                    state.selectedRow.partIndex = -1;
+                    renderPartitionsTable();
+                }
+            );
+        }
+
+        function formatSelectedPartition() {
+            const disk = state.disks.find(d => d.id === state.selectedRow.diskId);
+            const pIdx = state.selectedRow.partIndex;
+            if (!disk || pIdx < 0) return;
+
+            showConfirmDialog(
+                'Instalação do Windows',
+                'Esta partição poderá conter ficheiros ou aplicações importantes do fabricante do computador. Se formatar esta partição, todos os dados nela armazenados serão perdidos.',
+                () => {
+                    const p = disk.partitions[pIdx];
+                    p.freeMB = p.sizeMB - 24;
+                    p.fs = p.type === 'Sistema' ? 'FAT32' : 'NTFS';
+                    renderPartitionsTable();
+                }
+            );
+        }
+
+        function refreshDiskTable() {
+            renderPartitionsTable();
+        }
+
+        function loadDriverDialog() {
+            showMessageBox(
+                'Carregar controlador',
+                'Para instalar o controlador de dispositivo necessário para aceder à sua unidade, insira o suporte de dados de instalação que contém os ficheiros do controlador e, em seguida, clique em OK.\n\n(Caminho WinPE atual: X:\\sources\\inf)'
+            );
+        }
+
+        /* =========================================================================
+           PASSO 8: PROGRESSO DA INSTALAÇÃO DO WINDOWS
+           ========================================================================= */
+        function startInstallationProgress() {
+            // Se o utilizador clicou em Seguinte no Espaço Não Alocado, cria as partições automaticamente como o Windows faz!
+            const disk = state.disks.find(d => d.id === state.selectedRow.diskId);
+            if (state.selectedRow.partIndex === -1 && disk) {
+                const unalloc = getUnallocatedMB(disk);
+                if (disk.partitions.length === 0) {
+                    disk.partitions.push({ label: 'Sistema', sizeMB: 100, freeMB: 72, type: 'Sistema', fs: 'FAT32', letter: '' });
+                    disk.partitions.push({ label: 'Reservado MSR', sizeMB: 16, freeMB: 16, type: 'MSR (Reservado)', fs: 'RAW', letter: '' });
+                    const mainSize = unalloc - 116;
+                    disk.partitions.push({ label: '', sizeMB: mainSize, freeMB: mainSize - 14200, type: 'Principal', fs: 'NTFS', letter: 'C' });
+                } else {
+                    disk.partitions.push({ label: '', sizeMB: unalloc, freeMB: unalloc - 14200, type: 'Principal', fs: 'NTFS', letter: 'C' });
+                }
+            }
+
+            // Popula C:\ no VFS
+            state.vfs['C:\\'] = ['Windows', 'Users', 'Program Files', 'Program Files (x86)', 'PerfLogs', 'bootmgr'];
+
+            goToStep('step-installing');
+            const bar = document.getElementById('install-progress-bar');
+            const restartBox = document.getElementById('install-restart-box');
+            restartBox.classList.add('hidden');
+
+            const setStepState = (id, status, customText = null) => {
+                const el = document.getElementById(id);
+                const icon = el.querySelector('span:first-child');
+                const txt = el.querySelector('span:last-child');
+                if (customText) txt.textContent = customText;
+
+                if (status === 'done') {
+                    el.className = 'flex items-center gap-2.5 text-gray-800';
+                    icon.textContent = '✓';
+                    icon.className = 'w-4 text-center font-bold text-green-600';
+                } else if (status === 'active') {
+                    el.className = 'flex items-center gap-2.5 text-black font-semibold';
+                    icon.textContent = '▸';
+                    icon.className = 'w-4 text-center font-bold text-[#0078d7]';
+                } else {
+                    el.className = 'flex items-center gap-2.5 text-gray-400';
+                    icon.textContent = '';
+                }
+            };
+
+            setStepState('inst-step-1', 'active');
+            setStepState('inst-step-2', 'pending', 'A preparar ficheiros para instalação (0%)');
+            setStepState('inst-step-3', 'pending');
+            setStepState('inst-step-4', 'pending');
+            setStepState('inst-step-5', 'pending');
+            bar.style.width = '5%';
+
+            setTimeout(() => {
+                setStepState('inst-step-1', 'done');
+                setStepState('inst-step-2', 'active');
+                let pct = 0;
+                const interval = setInterval(() => {
+                    pct += Math.floor(Math.random() * 14) + 6;
+                    if (pct >= 100) {
+                        pct = 100;
+                        clearInterval(interval);
+                        setStepState('inst-step-2', 'done', 'A preparar ficheiros para instalação (100%)');
+                        bar.style.width = '65%';
+
+                        setStepState('inst-step-3', 'active');
+                        setTimeout(() => {
+                            setStepState('inst-step-3', 'done');
+                            bar.style.width = '80%';
+                            setStepState('inst-step-4', 'active');
+
+                            setTimeout(() => {
+                                setStepState('inst-step-4', 'done');
+                                bar.style.width = '92%';
+                                setStepState('inst-step-5', 'active');
+
+                                setTimeout(() => {
+                                    setStepState('inst-step-5', 'done');
+                                    bar.style.width = '100%';
+                                    restartBox.classList.remove('hidden');
+                                    startRestartCountdown();
+                                }, 700);
+                            }, 700);
+                        }, 700);
+                    } else {
+                        setStepState('inst-step-2', 'active', `A preparar ficheiros para instalação (${pct}%)`);
+                        bar.style.width = (10 + pct * 0.55) + '%';
+                    }
+                }, 220);
+            }, 600);
+        }
+
+        let countdownTimer = null;
+        function startRestartCountdown() {
+            let sec = 10;
+            const span = document.getElementById('restart-countdown');
+            span.textContent = sec;
+            if (countdownTimer) clearInterval(countdownTimer);
+            countdownTimer = setInterval(() => {
+                sec--;
+                span.textContent = sec;
+                if (sec <= 0) {
+                    clearInterval(countdownTimer);
+                    finishInstallationOOBE();
+                }
+            }, 1000);
+        }
+
+        function finishInstallationOOBE() {
+            if (countdownTimer) clearInterval(countdownTimer);
+            goToStep('step-oobe');
+        }
+
+        /* =========================================================================
+           WINRE (REPARAR O COMPUTADOR)
+           ========================================================================= */
+        function openWinRE() {
+            document.getElementById('winre-overlay').classList.remove('hidden');
+        }
+
+        function closeWinRE() {
+            document.getElementById('winre-overlay').classList.add('hidden');
+        }
+
+        function runStartupRepair() {
+            showMessageBox(
+                'Reparação do Arranque',
+                'A Reparação do Arranque não conseguiu reparar o seu PC.\n\nFicheiro de registo: C:\\Windows\\System32\\Logfiles\\Srt\\SrtTrail.txt\n\nSugestão: Abra a Linha de Comandos no WinRE e execute "bootrec /rebuildbcd" ou "bcdboot C:\\Windows".'
+            );
+        }
+
+        /* =========================================================================
+           PROMPT DE COMANDO SHIFT + F10 & DISKPART INTERATIVO
+           ========================================================================= */
+        function openCmd() {
+            const cmdWin = document.getElementById('cmd-window');
+            cmdWin.classList.remove('hidden');
+            setTimeout(() => document.getElementById('cmd-input').focus(), 50);
+        }
+
+        function closeCmd() {
+            document.getElementById('cmd-window').classList.add('hidden');
+        }
+
+        function minimizeCmd() {
+            closeCmd();
+        }
+
+        function maximizeCmd() {
+            const w = document.getElementById('cmd-window');
+            if (w.dataset.maximized === 'true') {
+                w.style.width = '';
+                w.style.height = '';
+                w.style.top = '3rem';
+                w.style.left = '4rem';
+                w.dataset.maximized = 'false';
+            } else {
+                w.style.top = '0';
+                w.style.left = '0';
+                w.style.width = '100vw';
+                w.style.height = '100vh';
+                w.dataset.maximized = 'true';
+            }
+        }
+
+        function runQuickCmd(command) {
+            toggleModal('easter-eggs-modal', false);
+            openCmd();
+            const input = document.getElementById('cmd-input');
+            input.value = command;
+            processCmdCommand(command);
+            input.value = '';
+        }
+
+        function initCmdWelcome() {
+            appendCmdOutput('Microsoft Windows [Versão 10.0.22631.2861]\n(c) Microsoft Corporation. Todos os direitos reservados.\n');
+            const input = document.getElementById('cmd-input');
+            input.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') {
+                    const cmd = input.value;
+                    input.value = '';
+                    processCmdCommand(cmd);
+                } else if (e.key === 'ArrowUp') {
+                    e.preventDefault();
+                    if (state.cmdHistory.length > 0) {
+                        state.cmdHistoryIdx = Math.max(0, state.cmdHistoryIdx - 1);
+                        input.value = state.cmdHistory[state.cmdHistoryIdx] || '';
+                    }
+                } else if (e.key === 'ArrowDown') {
+                    e.preventDefault();
+                    if (state.cmdHistoryIdx < state.cmdHistory.length - 1) {
+                        state.cmdHistoryIdx++;
+                        input.value = state.cmdHistory[state.cmdHistoryIdx] || '';
+                    } else {
+                        state.cmdHistoryIdx = state.cmdHistory.length;
+                        input.value = '';
+                    }
+                }
+            });
+        }
+
+        function appendCmdOutput(text) {
+            const hist = document.getElementById('cmd-history');
+            const line = document.createElement('div');
+            line.textContent = text;
+            hist.appendChild(line);
+            const body = document.getElementById('cmd-body');
+            body.scrollTop = body.scrollHeight;
+        }
+
+        function updateCmdPrompt() {
+            const promptEl = document.getElementById('cmd-prompt');
+            const titleEl = document.getElementById('cmd-title-text');
+            if (state.inDiskpart) {
+                promptEl.textContent = 'DISKPART>';
+                titleEl.textContent = 'Administrador: X:\\windows\\system32\\cmd.exe - diskpart';
+            } else {
+                promptEl.textContent = `${state.cmdCwd}>`;
+                titleEl.textContent = 'Administrador: X:\\windows\\system32\\cmd.exe';
+            }
+        }
+
+        function processCmdCommand(raw) {
+            const trimmed = raw.trim();
+            const promptPrefix = state.inDiskpart ? 'DISKPART>' : `${state.cmdCwd}>`;
+            appendCmdOutput(`${promptPrefix} ${raw}`);
+
+            if (!trimmed) return;
+            state.cmdHistory.push(trimmed);
+            state.cmdHistoryIdx = state.cmdHistory.length;
+
+            if (state.inDiskpart) {
+                handleDiskpartCommand(trimmed);
+                return;
+            }
+
+            const parts = trimmed.split(/\s+/);
+            const cmd = parts[0].toLowerCase().replace(/\.exe$/, '');
+            const args = parts.slice(1).join(' ');
+
+            switch (cmd) {
+                case 'help':
+                    appendCmdOutput(
+                        'Comandos suportados no Ambiente WinPE:\n' +
+                        '  DISKPART     - Inicia o utilitário de particionamento de disco (sincronizado com GUI).\n' +
+                        '  REGEDIT      - Abre o Editor de Registo gráfico (Bypass TPM 2.0 / Secure Boot).\n' +
+                        '  REG          - Modifica chaves de registo via linha de comandos (ex: reg add ...).\n' +
+                        '  NOTEPAD      - Abre o Bloco de Notas (Truque Ficheiro -> Abrir como Explorador).\n' +
+                        '  TASKMGR      - Abre o Gestor de Tarefas do Windows.\n' +
+                        '  DIR / LS     - Lista ficheiros e pastas do diretório atual.\n' +
+                        '  CD           - Muda o diretório atual (ex: cd \\windows\\system32, cd D:\\).\n' +
+                        '  SYSTEMINFO   - Mostra especificações do hardware e estado UEFI/TPM.\n' +
+                        '  BCDBOOT      - Repara ficheiros de arranque (ex: bcdboot C:\\Windows).\n' +
+                        '  BOOTREC      - Utilitário de recuperação do registo de arranque (/fixmbr, /rebuildbcd).\n' +
+                        '  WPEUTIL      - Controlo WinPE (wpeutil reboot / wpeutil shutdown).\n' +
+                        '  COLOR        - Altera cores do terminal (ex: color 0a).\n' +
+                        '  CLS          - Limpa o ecrã.\n' +
+                        '  WHOAMI       - Mostra o utilizador atual (nt authority\\system).\n' +
+                        '  EXIT         - Fecha a Linha de Comandos.'
+                    );
+                    break;
+
+                case 'cls':
+                    document.getElementById('cmd-history').innerHTML = '';
+                    break;
+
+                case 'ver':
+                    appendCmdOutput('\nMicrosoft Windows [Versão 10.0.22631.2861]\n');
+                    break;
+
+                case 'whoami':
+                    appendCmdOutput('nt authority\\system\n');
+                    break;
+
+                case 'explorer':
+                    appendCmdOutput("'explorer' não é reconhecido como um comando interno ou externo,\nprograma operacional ou ficheiro batch.\n(Nota WinPE: O Windows Explorer não está incluído no Windows PE! Use 'notepad' -> Ficheiro -> Abrir.)\n");
+                    break;
+
+                case 'diskpart':
+                    state.inDiskpart = true;
+                    updateCmdPrompt();
+                    appendCmdOutput('\nMicrosoft DiskPart versão 10.0.22621.1\n\nCopyright (C) Microsoft Corporation.\nNo computador: MININT-WINPE84\n');
+                    break;
+
+                case 'regedit':
+                    openRegedit();
+                    appendCmdOutput('A iniciar o Editor de Registo...\n');
+                    break;
+
+                case 'reg':
+                    handleRegCliCommand(trimmed);
+                    break;
+
+                case 'notepad':
+                    openNotepad();
+                    appendCmdOutput('A iniciar o Bloco de Notas...\n');
+                    break;
+
+                case 'taskmgr':
+                    openTaskMgr();
+                    appendCmdOutput('A iniciar o Gestor de Tarefas...\n');
+                    break;
+
+                case 'oobe\\bypassnro':
+                case 'bypassnro':
+                    appendCmdOutput('A operação foi concluída com êxito.\n(Chave HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\OOBE\\BypassNRO = 1 definida para ignorar conta Microsoft obrigatória na OOBE.)\n');
+                    break;
+
+                case 'systeminfo':
+                    const lab = state.registry.LabConfig;
+                    const tpmBypass = lab && lab.BypassTPMCheck ? 'Ignorado via LabConfig' : 'Não detetado (TPM 1.2/Desativado)';
+                    appendCmdOutput(
+                        'Nome do Anfitrião:          MININT-WINPE84\n' +
+                        `Nome do SO:                 Microsoft Windows ${state.osVersion} PE\n` +
+                        'Fabricante do Sistema:      QEMU / Virtual Machine\n' +
+                        'Tipo de Sistema:            x64-based PC\n' +
+                        'Modo BIOS:                  UEFI\n' +
+                        'Memória Física Total:       4.096 MB\n' +
+                        `Estado TPM 2.0:             ${tpmBypass}\n`
+                    );
+                    break;
+
+                case 'dir':
+                case 'ls':
+                    const files = state.vfs[state.cmdCwd] || ['setup.exe', 'boot.wim'];
+                    let out = ` O volume na unidade ${state.cmdCwd[0]} é Boot\n Diretório de ${state.cmdCwd}\n\n`;
+                    files.forEach(f => {
+                        const isDir = !f.includes('.');
+                        out += `26/11/2026  17:30    ${isDir ? '<DIR>          ' : '       148.224 '}${f}\n`;
+                    });
+                    appendCmdOutput(out);
+                    break;
+
+                case 'cd':
+                case 'chdir':
+                    if (!args) {
+                        appendCmdOutput(state.cmdCwd + '\n');
+                    } else if (args === '..') {
+                        state.cmdCwd = 'X:\\';
+                    } else if (args.toLowerCase().includes('system32')) {
+                        state.cmdCwd = 'X:\\Windows\\System32';
+                    } else if (args.toLowerCase().includes('sources')) {
+                        state.cmdCwd = 'X:\\Sources';
+                    } else if (args.toUpperCase().startsWith('D:')) {
+                        state.cmdCwd = 'D:\\';
+                    } else if (args.toUpperCase().startsWith('C:')) {
+                        if (state.disks[0].partitions.length === 0) {
+                            appendCmdOutput('O sistema não consegue encontrar a unidade especificada.\n');
+                        } else {
+                            state.cmdCwd = 'C:\\';
+                        }
+                    } else {
+                        appendCmdOutput('O sistema não consegue encontrar o caminho especificado.\n');
+                    }
+                    updateCmdPrompt();
+                    break;
+
+                case 'c:':
+                case 'd:':
+                case 'x:':
+                    const drv = cmd.toUpperCase() + '\\';
+                    if (drv === 'C:\\' && state.disks[0].partitions.length === 0) {
+                        appendCmdOutput('O sistema não consegue encontrar a unidade especificada.\n');
+                    } else {
+                        state.cmdCwd = drv === 'X:\\' ? 'X:\\Sources' : drv;
+                        updateCmdPrompt();
+                    }
+                    break;
+
+                case 'bcdboot':
+                    appendCmdOutput('Os ficheiros de arranque foram criados com êxito.\n');
+                    break;
+
+                case 'bootrec':
+                    appendCmdOutput('A analisar todas as instalações do Windows.\nA operação foi concluída com êxito.\n');
+                    break;
+
+                case 'sfc':
+                case 'dism':
+                    appendCmdOutput('Deployment Image Servicing and Management tool\nVersão: 10.0.22621.2792\n[==========================100.0%==========================]\nA operação foi concluída com êxito.\n');
+                    break;
+
+                case 'wpeutil':
+                    if (args.toLowerCase().includes('reboot') || args.toLowerCase().includes('shutdown')) {
+                        appendCmdOutput('O comando foi concluído com êxito. A reiniciar...\n');
+                        setTimeout(() => rebootVM(true), 800);
+                    } else {
+                        appendCmdOutput('Utilização: wpeutil [reboot | shutdown | initializenetwork]\n');
+                    }
+                    break;
+
+                case 'color':
+                    const bodyEl = document.getElementById('cmd-body');
+                    if (args.toLowerCase() === '0a') {
+                        bodyEl.style.backgroundColor = '#000000';
+                        bodyEl.style.color = '#00ff00';
+                    } else if (args.toLowerCase() === '1f') {
+                        bodyEl.style.backgroundColor = '#000080';
+                        bodyEl.style.color = '#ffffff';
+                    } else {
+                        bodyEl.style.backgroundColor = '#0c0c0c';
+                        bodyEl.style.color = '#cccccc';
+                    }
+                    break;
+
+                case 'ipconfig':
+                    appendCmdOutput('Configuração de IP do Windows\n\nAdaptador Ethernet Ethernet0:\n   Endereço IPv4. . . . . . . . . . : 10.0.2.15\n   Máscara de Sub-rede . . . . . . . : 255.255.255.0\n   Gateway Predefinido . . . . . . . : 10.0.2.2\n');
+                    break;
+
+                case 'exit':
+                    closeCmd();
+                    break;
+
+                default:
+                    appendCmdOutput(`'${parts[0]}' não é reconhecido como um comando interno ou externo,\nprograma operacional ou ficheiro batch.\n`);
+            }
+        }
+
+        /* =========================================================================
+           SUB-SHELL DISKPART INTERATIVO (SINCRONIZADO COM A GUI!)
+           ========================================================================= */
+        function handleDiskpartCommand(raw) {
+            const cmd = raw.toLowerCase().trim();
+
+            if (cmd === 'exit') {
+                state.inDiskpart = false;
+                updateCmdPrompt();
+                appendCmdOutput('\nA sair do DiskPart...\n');
+                return;
+            }
+
+            if (cmd === 'help' || cmd === '?') {
+                appendCmdOutput(
+                    'Comandos DiskPart disponíveis:\n' +
+                    '  LIST DISK                  - Apresenta uma lista de discos.\n' +
+                    '  SELECT DISK <n>            - Muda o foco para o disco especificado (ex: select disk 0).\n' +
+                    '  CLEAN                      - Limpa as informações de configuração do disco.\n' +
+                    '  CONVERT GPT / CONVERT MBR  - Converte o estilo de partição do disco.\n' +
+                    '  LIST PARTITION             - Apresenta as partições no disco atual.\n' +
+                    '  CREATE PARTITION PRIMARY   - Cria uma partição primária (ex: create partition primary size=50000).\n' +
+                    '  CREATE PARTITION EFI       - Cria uma partição de sistema EFI (ex: create partition efi size=100).\n' +
+                    '  FORMAT FS=NTFS QUICK       - Formata a partição atual rapidamente.\n' +
+                    '  ASSIGN LETTER=C            - Atribui uma letra de unidade.\n' +
+                    '  EXIT                       - Sai do DiskPart.\n'
+                );
+                return;
+            }
+
+            if (cmd === 'list disk') {
+                let out = '\n  N.º Disco  Estado         Tamanho   Livre    Din  GPT\n  ---------  -------------  -------  -------  ---  ---\n';
+                state.disks.forEach(d => {
+                    const free = formatSizeGB(getUnallocatedMB(d)).padEnd(7);
+                    const tot = formatSizeGB(d.totalMB).padEnd(7);
+                    const gpt = d.style === 'GPT' ? '*' : ' ';
+                    out += `  Disco ${d.id}    Online         ${tot}  ${free}        ${gpt}\n`;
+                });
+                appendCmdOutput(out);
+                return;
+            }
+
+            if (cmd.startsWith('select disk')) {
+                const num = parseInt(cmd.replace('select disk', '').trim(), 10);
+                const disk = state.disks.find(d => d.id === num);
+                if (disk) {
+                    state.dpSelectedDisk = disk.id;
+                    appendCmdOutput(`\nO Disco ${disk.id} é agora o disco selecionado.\n`);
+                } else {
+                    appendCmdOutput('\nO disco especificado não é válido.\n');
+                }
+                return;
+            }
+
+            const activeDisk = state.disks.find(d => d.id === state.dpSelectedDisk);
+
+            if (cmd === 'clean') {
+                if (!activeDisk) {
+                    appendCmdOutput('\nNão está selecionado nenhum disco.\n');
+                    return;
+                }
+                activeDisk.partitions = [];
+                state.selectedRow = { diskId: activeDisk.id, partIndex: -1 };
+                renderPartitionsTable();
+                appendCmdOutput('\nO DiskPart conseguiu limpar o disco.\n');
+                return;
+            }
+
+            if (cmd === 'convert gpt' || cmd === 'convert mbr') {
+                if (!activeDisk) {
+                    appendCmdOutput('\nNão está selecionado nenhum disco.\n');
+                    return;
+                }
+                activeDisk.style = cmd.includes('gpt') ? 'GPT' : 'MBR';
+                renderPartitionsTable();
+                appendCmdOutput(`\nO DiskPart converteu com êxito o disco selecionado para o formato ${activeDisk.style}.\n`);
+                return;
+            }
+
+            if (cmd === 'list partition') {
+                if (!activeDisk) {
+                    appendCmdOutput('\nNão está selecionado nenhum disco.\n');
+                    return;
+                }
+                if (activeDisk.partitions.length === 0) {
+                    appendCmdOutput('\nNão existem partições neste disco para mostrar.\n');
+                    return;
+                }
+                let out = '\n  Partição ###  Tipo              Tamanho  Deslocamento\n  ------------  ----------------  -------  ------------\n';
+                activeDisk.partitions.forEach((p, idx) => {
+                    out += `  Partição ${idx + 1}    ${p.type.padEnd(16)}  ${formatSizeGB(p.sizeMB).padEnd(7)}  1024 KB\n`;
+                });
+                appendCmdOutput(out);
+                return;
+            }
+
+            if (cmd.startsWith('create partition')) {
+                if (!activeDisk) {
+                    appendCmdOutput('\nNão está selecionado nenhum disco.\n');
+                    return;
+                }
+                const unalloc = getUnallocatedMB(activeDisk);
+                if (unalloc < 50) {
+                    appendCmdOutput('\nNão foi possível localizar uma extensão livre utilizável.\n');
+                    return;
+                }
+                const sizeMatch = cmd.match(/size=(\d+)/);
+                let sizeMB = sizeMatch ? parseInt(sizeMatch[1], 10) : unalloc;
+                if (sizeMB > unalloc) sizeMB = unalloc;
+
+                const isEfi = cmd.includes('efi');
+                activeDisk.partitions.push({
+                    label: isEfi ? 'Sistema' : '',
+                    sizeMB: sizeMB,
+                    freeMB: sizeMB - 16,
+                    type: isEfi ? 'Sistema' : 'Principal',
+                    fs: isEfi ? 'FAT32' : 'RAW',
+                    letter: ''
+                });
+                state.dpSelectedPart = activeDisk.partitions.length - 1;
+                state.selectedRow = { diskId: activeDisk.id, partIndex: state.dpSelectedPart };
+                renderPartitionsTable();
+                appendCmdOutput('\nO DiskPart conseguiu criar a partição especificada.\n');
+                return;
+            }
+
+            if (cmd.startsWith('format')) {
+                if (!activeDisk || activeDisk.partitions.length === 0) {
+                    appendCmdOutput('\nNão está selecionada nenhuma partição.\n');
+                    return;
+                }
+                const pIdx = state.dpSelectedPart !== null ? state.dpSelectedPart : activeDisk.partitions.length - 1;
+                const part = activeDisk.partitions[pIdx];
+                part.fs = cmd.includes('fat32') ? 'FAT32' : 'NTFS';
+                part.freeMB = part.sizeMB - 24;
+                renderPartitionsTable();
+                appendCmdOutput('\n  100 por cento concluído\n\nO DiskPart formatou o volume com êxito.\n');
+                return;
+            }
+
+            if (cmd.startsWith('assign')) {
+                if (!activeDisk || activeDisk.partitions.length === 0) {
+                    appendCmdOutput('\nNão existe nenhum volume selecionado.\n');
+                    return;
+                }
+                const letterMatch = cmd.match(/letter=([a-z])/i);
+                const letter = letterMatch ? letterMatch[1].toUpperCase() : 'C';
+                const pIdx = state.dpSelectedPart !== null ? state.dpSelectedPart : activeDisk.partitions.length - 1;
+                activeDisk.partitions[pIdx].letter = letter;
+                renderPartitionsTable();
+                appendCmdOutput(`\nO DiskPart atribuiu com êxito a letra de unidade (${letter}:) ou o ponto de montagem.\n`);
+                return;
+            }
+
+            appendCmdOutput('\nErro do Serviço de Disco Virtual: O comando especificado não é válido. Escreva HELP para ver os comandos.\n');
+        }
+
+        /* =========================================================================
+           REGEDIT & REG ADD CLI (BYPASS TPM 2.0 / SECURE BOOT DO WINDOWS 11)
+           ========================================================================= */
+        function handleRegCliCommand(raw) {
+            if (raw.toLowerCase().includes('labconfig')) {
+                regCreateLabConfig(true);
+                if (raw.toLowerCase().includes('bypasssecurebootcheck')) {
+                    state.registry.LabConfig.BypassSecureBootCheck = { type: 'REG_DWORD', data: '0x00000001 (1)' };
+                }
+                if (raw.toLowerCase().includes('bypasstpmcheck')) {
+                    state.registry.LabConfig.BypassTPMCheck = { type: 'REG_DWORD', data: '0x00000001 (1)' };
+                }
+                renderRegValues();
+                appendCmdOutput('A operação foi concluída com êxito.\n');
+            } else {
+                appendCmdOutput('A operação foi concluída com êxito.\n');
+            }
+        }
+
+        function openRegedit() {
+            document.getElementById('regedit-window').classList.remove('hidden');
+            if (state.registry.LabConfig) {
+                document.getElementById('reg-node-labconfig').classList.remove('hidden');
+            }
+            renderRegValues();
+        }
+
+        function regCreateLabConfig(silent = false) {
+            if (!state.registry.LabConfig) {
+                state.registry.LabConfig = {
+                    BypassTPMCheck: { type: 'REG_DWORD', data: '0x00000001 (1)' },
+                    BypassSecureBootCheck: { type: 'REG_DWORD', data: '0x00000001 (1)' },
+                    BypassRAMCheck: { type: 'REG_DWORD', data: '0x00000001 (1)' }
+                };
+            }
+            document.getElementById('reg-node-labconfig').classList.remove('hidden');
+            selectRegKey('LabConfig');
+            if (!silent) {
+                showMessageBox('Editor de Registo', 'Chave "LabConfig" e valores BypassTPMCheck=1, BypassSecureBootCheck=1 e BypassRAMCheck=1 criados com sucesso!\n\nJá pode continuar a instalação do Windows 11.');
+            }
+        }
+
+        function selectRegKey(keyName) {
+            state.selectedRegKey = keyName;
+            document.getElementById('reg-path-bar').textContent = `Computador\\HKEY_LOCAL_MACHINE\\SYSTEM\\Setup${keyName === 'Setup' ? '' : '\\' + keyName}`;
+            document.getElementById('reg-actions-bar').classList.toggle('hidden', keyName !== 'LabConfig');
+            renderRegValues();
+        }
+
+        function toggleRegDword(valName) {
+            if (!state.registry.LabConfig) return;
+            const cur = state.registry.LabConfig[valName];
+            const isOne = cur && cur.data.includes('(1)');
+            state.registry.LabConfig[valName] = {
+                type: 'REG_DWORD',
+                data: isOne ? '0x00000000 (0)' : '0x00000001 (1)'
+            };
+            renderRegValues();
+        }
+
+        function renderRegValues() {
+            const tbody = document.getElementById('reg-values-tbody');
+            const keyObj = state.registry[state.selectedRegKey] || {};
+            let html = `
+                <tr>
+                    <td class="py-1 text-gray-500">(Predefinição)</td>
+                    <td class="py-1 text-gray-500">REG_SZ</td>
+                    <td class="py-1 text-gray-500">(valor não definido)</td>
+                </tr>
+            `;
+            Object.entries(keyObj).forEach(([k, v]) => {
+                html += `
+                    <tr class="hover:bg-blue-50">
+                        <td class="py-1 font-semibold text-blue-900">${k}</td>
+                        <td class="py-1">${v.type}</td>
+                        <td class="py-1">${v.data}</td>
+                    </tr>
+                `;
+            });
+            tbody.innerHTML = html;
+        }
+
+        /* =========================================================================
+           NOTEPAD (TRUQUE FICHEIRO -> ABRIR EXPLORADOR) & TASKMGR
+           ========================================================================= */
+        function openNotepad() {
+            document.getElementById('notepad-window').classList.remove('hidden');
+        }
+
+        function openNotepadExplorerDialog() {
+            document.getElementById('notepad-open-dialog').classList.remove('hidden');
+            renderNotepadFiles('X:\\Sources');
+        }
+
+        function renderNotepadFiles(path) {
+            const list = document.getElementById('np-files-list');
+            const items = state.vfs[path] || [];
+            if (items.length === 0) {
+                list.innerHTML = '<div class="col-span-3 text-gray-400 italic p-4">Esta pasta está vazia (ou o disco C:\\ ainda não foi formatado).</div>';
+                return;
+            }
+            list.innerHTML = items.map(item => {
+                const isExe = item.endsWith('.exe');
+                const icon = isExe ? '⚙️' : (item.includes('.') ? '📄' : '📁');
+                return `
+                    <div onclick="openNotepadVirtualFile('${path}', '${item}')" class="p-2 border border-transparent hover:border-blue-300 hover:bg-blue-50 rounded flex items-center gap-1.5 cursor-pointer truncate">
+                        <span>${icon}</span>
+                        <span class="truncate">${item}</span>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function openNotepadVirtualFile(path, filename) {
+            closeAppWindow('notepad-open-dialog');
+            document.getElementById('notepad-title').textContent = `${filename} - Bloco de Notas`;
+            const ta = document.getElementById('notepad-textarea');
+            if (filename === 'autorun.inf') {
+                ta.value = '[AutoRun.Amd64]\nopen=setup.exe\nicon=setup.exe,0\n';
+            } else if (filename === 'ei.cfg') {
+                ta.value = '[EditionID]\nProfessional\n[Channel]\nRetail\n[VL]\n0\n';
+            } else if (filename.endsWith('.exe')) {
+                ta.value = `MZ\x00\x03\x00\x00\x00\x04\x00\x00\x00\x00\x00This program cannot be run in DOS mode.\n\n[Binário WinPE: ${path}\\${filename}]`;
+            } else {
+                ta.value = `Conteúdo virtual de ${path}\\${filename} no ambiente Windows PE.`;
+            }
+        }
+
+        function openTaskMgr() {
+            document.getElementById('taskmgr-window').classList.remove('hidden');
+            const tbody = document.getElementById('taskmgr-tbody');
+            const procs = [
+                { name: 'winpeshl.exe', pid: 412, mem: '4,2 MB', critical: false },
+                { name: 'setup.exe', pid: 688, mem: '68,4 MB', critical: true },
+                { name: 'cmd.exe', pid: 924, mem: '3,8 MB', critical: false },
+                { name: 'dwm.exe', pid: 516, mem: '24,1 MB', critical: false }
+            ];
+            tbody.innerHTML = procs.map(p => `
+                <tr>
+                    <td class="py-1.5 px-2 font-semibold">${p.name}</td>
+                    <td class="py-1.5 px-2">${p.pid}</td>
+                    <td class="py-1.5 px-2">${p.mem}</td>
+                    <td class="py-1.5 px-2">
+                        <button onclick="killProcess('${p.name}')" class="px-2 py-0.5 bg-red-100 hover:bg-red-200 text-red-800 rounded text-[11px] cursor-pointer">Terminar</button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function killProcess(procName) {
+            if (procName === 'setup.exe') {
+                closeAppWindow('taskmgr-window');
+                showMessageBox(
+                    'WinPE: Processo Crítico Terminado',
+                    'O processo principal setup.exe foi encerrado. No ambiente Windows PE real, terminar o setup.exe reinicia imediatamente a máquina virtual!',
+                    () => rebootVM(true)
+                );
+            } else if (procName === 'cmd.exe') {
+                closeCmd();
+                openTaskMgr();
+            } else {
+                showMessageBox('Gestor de Tarefas', `O processo ${procName} é um serviço protegido do sistema WinPE.`);
+            }
+        }
+
+        /* =========================================================================
+           DIÁLOGOS DO WINDOWS, ATALHOS DE TECLADO E DRAG-AND-DROP
+           ========================================================================= */
+        function confirmExitSetup() {
+            showConfirmDialog(
+                'Instalação do Windows',
+                'Tem a certeza de que pretende sair da Instalação do Windows?',
+                () => rebootVM(true)
+            );
+        }
+
+        function showMessageBox(title, body, onOk = null) {
+            document.getElementById('win-dialog-title').textContent = title;
+            document.getElementById('win-dialog-icon').textContent = 'ℹ️';
+            document.getElementById('win-dialog-body').innerText = body;
+            document.getElementById('win-dialog-footer').innerHTML = `
+                <button id="dlg-ok-btn" class="win-btn win-btn-primary">OK</button>
+            `;
+            document.getElementById('win-dialog-overlay').classList.remove('hidden');
+            document.getElementById('dlg-ok-btn').onclick = () => {
+                closeWinDialog();
+                if (onOk) onOk();
+            };
+        }
+
+        function showConfirmDialog(title, body, onYes) {
+            document.getElementById('win-dialog-title').textContent = title;
+            document.getElementById('win-dialog-icon').textContent = '⚠️';
+            document.getElementById('win-dialog-body').innerText = body;
+            document.getElementById('win-dialog-footer').innerHTML = `
+                <button id="dlg-yes-btn" class="win-btn">Sim</button>
+                <button onclick="closeWinDialog()" class="win-btn win-btn-primary">Não</button>
+            `;
+            document.getElementById('win-dialog-overlay').classList.remove('hidden');
+            document.getElementById('dlg-yes-btn').onclick = () => {
+                closeWinDialog();
+                if (onYes) onYes();
+            };
+        }
+
+        function closeWinDialog() {
+            document.getElementById('win-dialog-overlay').classList.add('hidden');
+        }
+
+        function closeAppWindow(id) {
+            document.getElementById(id).classList.add('hidden');
+        }
+
+        function toggleModal(id, forceState) {
+            const el = document.getElementById(id);
+            if (typeof forceState === 'boolean') {
+                el.classList.toggle('hidden', !forceState);
+            } else {
+                el.classList.toggle('hidden');
+            }
+        }
+
+        function setupKeyboardShortcuts() {
+            window.addEventListener('keydown', (e) => {
+                // Shift + F10 -> Abre CMD
+                if (e.shiftKey && e.key === 'F10') {
+                    e.preventDefault();
+                    openCmd();
+                }
+                // Shift + F1 -> Abre Ajuda Oculta do Windows Setup
+                if (e.shiftKey && e.key === 'F1') {
+                    e.preventDefault();
+                    document.getElementById('help-window').classList.remove('hidden');
+                }
+            });
+        }
+
+        function makeDraggable(winEl, handleEl) {
+            let isDragging = false, offsetX = 0, offsetY = 0;
+
+            handleEl.addEventListener('mousedown', (e) => {
+                if (e.target.tagName === 'BUTTON') return;
+                isDragging = true;
+                offsetX = e.clientX - winEl.offsetLeft;
+                offsetY = e.clientY - winEl.offsetTop;
+            });
+
+            window.addEventListener('mousemove', (e) => {
+                if (!isDragging) return;
+                winEl.style.left = Math.max(0, e.clientX - offsetX) + 'px';
+                winEl.style.top = Math.max(0, e.clientY - offsetY) + 'px';
+            });
+
+            window.addEventListener('mouseup', () => {
+                isDragging = false;
+            });
+        }
+    </script>
+</body>
+</html>
